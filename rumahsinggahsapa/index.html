@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- pratinjau-galang-otomatis -->
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bangkitkan Lagi Rumah Singgah Layak untuk Pasien Dhuafa! | SAPA Sesama</title>
+<meta name="description" content="Renovasi rumah singgah pasien dhuafa agar keluarga pendamping memiliki tempat istirahat layak selama pengobatan jauh.">
+<link rel="canonical" href="https://sapasesama.github.io/rumahsinggahsapa">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SAPA Sesama">
+<meta property="og:title" content="Bangkitkan Lagi Rumah Singgah Layak untuk Pasien Dhuafa! | SAPA Sesama">
+<meta property="og:description" content="Renovasi rumah singgah pasien dhuafa agar keluarga pendamping memiliki tempat istirahat layak selama pengobatan jauh.">
+<meta property="og:url" content="https://sapasesama.github.io/rumahsinggahsapa">
+<meta property="og:image" content="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/1797684088056-Giat-Pendampingan-SAPA.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bangkitkan Lagi Rumah Singgah Layak untuk Pasien Dhuafa! | SAPA Sesama">
+<meta name="twitter:description" content="Renovasi rumah singgah pasien dhuafa agar keluarga pendamping memiliki tempat istirahat layak selama pengobatan jauh.">
+<meta name="twitter:image" content="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/1797684088056-Giat-Pendampingan-SAPA.jpg">
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<style>body{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;background:#f4f8fb;color:#22303c;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;text-align:center}img{width:72px;height:72px;object-fit:contain}a{color:#0a5a84;font-weight:600}</style>
+</head>
+<body>
+<main>
+<img src="/assets/logo.png" alt="SAPA Sesama">
+<p>Memuat galang dana…</p>
+<p><a href="https://sapasesama.github.io/rumahsinggahsapa">Bangkitkan Lagi Rumah Singgah Layak untuk Pasien Dhuafa!</a></p>
+</main>
+<script>
+/* Bersihkan alamat menjadi /rumahsinggahsapa lalu muat aplikasi utama
+   yang sama, supaya router membuka detail galang dana ini. */
+try{ history.replaceState(null,"","/rumahsinggahsapa"+location.search); }catch(e){}
+fetch("/index.html",{cache:"no-cache"}).then(function(r){
+  if(!r.ok) throw new Error("gagal");
+  return r.text();
+}).then(function(html){
+  document.open(); document.write(html); document.close();
+}).catch(function(){
+  document.querySelector("main p").textContent="Galang dana belum dapat dimuat. Periksa koneksi internetmu, lalu muat ulang halaman ini.";
+});
+</script>
+</body>
+</html>
