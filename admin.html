@@ -200,9 +200,9 @@
           <div><label>Kategori</label><select id="cKategori" onchange="sesuaikanJenisCampaignAdmin()"></select></div>
           <div><label>Subkategori</label><select id="cSubkategori"></select></div>
         </div>
-<b style="display:block;margin:12px 0 2px">Penerima Manfaat</b>
+<b id="judulPenerimaManfaat" style="display:block;margin:12px 0 2px">Penerima Manfaat</b>
         <div class="grid2">
-          <div><label>Nama penerima manfaat / nama program</label><input id="cNamaPenerima" oninput="salinPenggalang()"></div>
+          <div><label id="labelNamaPenerima">Nama penerima manfaat / nama program</label><input id="cNamaPenerima" oninput="salinPenggalang()"></div>
           <div><label>NIK penerima manfaat (hanya admin)</label><input id="cNikPenerima" inputmode="numeric" maxlength="16" oninput="salinPenggalang()"></div><div><label>Nomor KK penerima manfaat (hanya admin)</label><input id="cKkPenerima" inputmode="numeric" maxlength="16"></div>
           <div><label>Alamat lengkap penerima / lokasi program (hanya admin)</label><input id="cAlamatPenerima" oninput="salinPenggalang()"></div>
           <div><label>No telepon/WhatsApp penerima</label><input id="cTeleponPenerima" inputmode="tel" oninput="salinPenggalang()"></div>
@@ -662,7 +662,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=550"></script>
+<script src="assets/admin.js?v=551"></script>
 <script src="assets/admin-dana.js?v=540"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>

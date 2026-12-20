@@ -1325,9 +1325,9 @@ function unduhInstrumen(){
   ${baris("Jenis campaign",v("cJenisCampaign"))}
   ${baris("Nama lembaga/komunitas",v("cNamaLembaga"))}
   </table>
-  <h2>Penerima Manfaat</h2><table>
-  ${baris("Nama penerima manfaat / program",v("cNamaPenerima"))}
-  ${baris("NIK penerima manfaat",v("cNikPenerima"))}
+  <h2>${v("cJenisCampaign")==="program"?"Program":"Penerima Manfaat"}</h2><table>
+  ${baris(v("cJenisCampaign")==="program"?"Nama program":"Nama penerima manfaat / program",v("cNamaPenerima"))}
+  ${v("cJenisCampaign")==="program"?"":baris("NIK penerima manfaat",v("cNikPenerima"))}
   ${baris("Alamat lengkap penerima",v("cAlamatPenerima"))}
   ${baris("No telepon/WhatsApp penerima",v("cTeleponPenerima"))}
   ${baris("Wilayah yang ditampilkan",v("cWilayah"))}
@@ -1353,10 +1353,17 @@ function unduhInstrumen(){
 }
 function sesuaikanJenisCampaignAdmin(){
   const program=document.getElementById("cJenisCampaign").value==="program";
-  ["cNikPenerima","cAlamatPenerima","cTeleponPenerima","cDiagnosis","cBpjsStatus","cBpjsKelas","cBpjsNomor","cBpjsIuran","cUsia"].forEach(id=>{
+  /* Program (banyak penerima): tidak ada identitas penerima perorangan,
+     jadi NIK dan Nomor KK penerima disembunyikan dan tidak wajib diisi.
+     Kolom nama tetap ada sebagai Nama program, wilayah tetap tampil. */
+  ["cNikPenerima","cKkPenerima","cAlamatPenerima","cTeleponPenerima","cDiagnosis","cBpjsStatus","cBpjsKelas","cBpjsNomor","cBpjsIuran","cUsia"].forEach(id=>{
     const el=document.getElementById(id);
     if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
   });
+  const labelNama=document.getElementById("labelNamaPenerima");
+  if(labelNama) labelNama.textContent=program?"Nama program":"Nama penerima manfaat / nama program";
+  const judulPenerima=document.getElementById("judulPenerimaManfaat");
+  if(judulPenerima) judulPenerima.textContent=program?"Program":"Penerima Manfaat";
   if(program){ document.getElementById("cJenisPengaju").value="platform"; }
   ["cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cHubungan","cNamaLembaga","cSamaPenggalang"].forEach(id=>{
     const el=document.getElementById(id);
@@ -1432,8 +1439,8 @@ async function simpanCampaign(){
       cerita: ceritaKeTeks(),
       jenis_campaign: document.getElementById("cJenisCampaign").value,
       nama_penerima: document.getElementById("cNamaPenerima").value.trim()||null,
-      nik_penerima: document.getElementById("cNikPenerima").value.trim()||null,
-      nomor_kk_penerima: document.getElementById("cKkPenerima").value.trim()||null,
+      nik_penerima: document.getElementById("cJenisCampaign").value==="program"?null:(document.getElementById("cNikPenerima").value.trim()||null),
+      nomor_kk_penerima: document.getElementById("cJenisCampaign").value==="program"?null:(document.getElementById("cKkPenerima").value.trim()||null),
       alamat_penerima: document.getElementById("cAlamatPenerima").value.trim()||null,
       wilayah_tampil: document.getElementById("cWilayah").value.trim()||null,
       diagnosis: document.getElementById("cDiagnosis").value.trim()||null,
@@ -1964,8 +1971,9 @@ function gambarPengajuan(){
     <div style="font-size:13.5px;margin-top:8px;line-height:1.6">
     <b>Data Pengajuan</b><br>
     Jenis pengaju: ${esc(p.jenis_pengaju||"-")} · Jenis campaign: ${esc(p.jenis_campaign||"-")}<br>
-    Penerima manfaat: ${esc(p.nama_penerima||"-")} · NIK: ${esc(p.nik_penerima||"-")} · Nomor KK: ${esc(p.nomor_kk_penerima||"-")}<br>
-    Alamat penerima: ${esc(p.alamat_penerima||"-")} · Wilayah tampil: ${esc(p.wilayah_tampil||"-")}<br>
+    ${p.jenis_campaign==="program"?`Nama program: ${esc(p.nama_penerima||"-")}<br>
+    Lokasi program: ${esc(p.alamat_penerima||"-")} · Wilayah tampil: ${esc(p.wilayah_tampil||"-")}<br>`:`Penerima manfaat: ${esc(p.nama_penerima||"-")} · NIK: ${esc(p.nik_penerima||"-")} · Nomor KK: ${esc(p.nomor_kk_penerima||"-")}<br>
+    Alamat penerima: ${esc(p.alamat_penerima||"-")} · Wilayah tampil: ${esc(p.wilayah_tampil||"-")}<br>`}
     Penggalang: ${esc(p.nama_pengaju)} · NIK: ${esc(p.nik_penggalang||"-")} · Nomor KK: ${esc(p.nomor_kk_penggalang||"-")} · Alamat: ${esc(p.alamat_penggalang||"-")}<br>
     ${p.nama_penanggung_jawab?"Penanggung jawab: "+esc(p.nama_penanggung_jawab)+" · ":""}${p.nomor_sk_akta?"Nomor SK/Akta: "+esc(p.nomor_sk_akta)+" · ":""}${p.tempat_lahir_penggalang||p.tanggal_lahir_penggalang?"Tempat, tanggal lahir: "+esc(p.tempat_lahir_penggalang||"-")+", "+(p.tanggal_lahir_penggalang?new Date(p.tanggal_lahir_penggalang).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"-")+"<br>":""}
     Hubungan: ${esc(p.hubungan_penggalang||"-")} · Email: ${esc(p.email)} · WA: ${esc(p.whatsapp)}<br>
