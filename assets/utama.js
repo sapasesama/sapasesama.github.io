@@ -2582,7 +2582,7 @@ function sisipkanFotoDiKursorPengajuan(ed,url){
 }
 async function sisipFotoPengajuan(){
   const status=document.getElementById("pjFotoSisipStatus"), ed=document.getElementById("pjCerita");
-  if(ed.querySelectorAll("img").length>=15){ status.textContent="Maksimal 15 foto dalam satu cerita."; return; }
+  if(ed.querySelectorAll("img").length>=20){ status.textContent="Maksimal 20 foto dalam satu cerita."; return; }
   const berkas=document.getElementById("pjFotoSisipFile").files[0];
   if(!berkas) return;
   status.textContent="Mengunggah…";
@@ -2603,7 +2603,7 @@ async function sisipFotoPengajuan(){
     if(error){ status.textContent="Berkas gagal diunggah. Coba lagi."; return; }
     const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
     sisipkanFotoDiKursorPengajuan(ed,url);
-    status.textContent="Foto tersisip ("+ed.querySelectorAll("img").length+"/15).";
+    status.textContent="Foto tersisip ("+ed.querySelectorAll("img").length+"/20).";
   }catch(e){ status.textContent="Foto tidak bisa diproses. Coba foto lain."; }
   document.getElementById("pjFotoSisipFile").value="";
 }

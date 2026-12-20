@@ -1045,13 +1045,13 @@ async function sisipFotoCerita(){
   if(!wajibJobdesk(["campaign","sapa"],"menyisipkan foto cerita")) return;
   const status=document.getElementById("cFotoSisipStatus");
   const ed=document.getElementById("cCerita");
-  if(ed.querySelectorAll("img").length>=15){ status.textContent="Maksimal 15 foto dalam satu cerita."; document.getElementById("cFotoSisipFile").value=""; return; }
+  if(ed.querySelectorAll("img").length>=20){ status.textContent="Maksimal 20 foto dalam satu cerita."; document.getElementById("cFotoSisipFile").value=""; return; }
   status.textContent="Mengunggah...";
   try{
     const url=await unggahFoto("cFotoSisipFile");
     if(!url){ status.textContent="Pilih foto dulu."; return; }
     sisipkanFotoDiKursorAdmin(ed,url);
-    status.textContent="Foto tersisip ("+ed.querySelectorAll("img").length+"/15).";
+    status.textContent="Foto tersisip ("+ed.querySelectorAll("img").length+"/20).";
   }catch(e){ status.textContent=e.message; }
   document.getElementById("cFotoSisipFile").value="";
 }
