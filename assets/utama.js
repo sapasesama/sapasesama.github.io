@@ -586,17 +586,17 @@ function pilihKategori(k,tanpaGulir){
   if(bagian) bagian.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
-/* Seret mouse untuk jalur Jembatan Kebaikan di desktop/PC.
-   Sentuh di HP memakai geser bawaan peramban (overflow-x), jadi
-   penangan ini hanya untuk mouse agar tidak mengganggu sentuhan.
-   Klik kartu sesudah menyeret ditahan agar tidak membuka campaign. */
+/* Seret mouse untuk jalur Jembatan Kebaikan di desktop/PC saja.
+   Di HP tampilannya daftar 2 kartu, jadi penangan ini tidak jalan
+   pada lebar HP. Klik kartu sesudah menyeret ditahan agar tidak
+   membuka campaign tanpa sengaja. */
 function pasangGeserJembatan(grid){
   if(!grid || grid.dataset.geserTerpasang) return;
   grid.dataset.geserTerpasang="1";
   let awalX=null, awalGeser=0, menyeret=false, baruDigeser=false;
   grid.addEventListener("dragstart",e=>e.preventDefault());
   grid.addEventListener("pointerdown",e=>{
-    if(e.pointerType!=="mouse" || e.button!==0) return;
+    if(e.pointerType!=="mouse" || e.button!==0 || window.innerWidth<=820) return;
     awalX=e.clientX; awalGeser=grid.scrollLeft; menyeret=false;
   });
   grid.addEventListener("pointermove",e=>{
