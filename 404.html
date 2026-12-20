@@ -269,6 +269,15 @@ section{padding:9px 0}
 
 /* ===== Kartu galang dana ===== */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px}
+/* Jembatan Kebaikan: satu baris yang bisa digeser — seret mouse di
+   desktop/PC, geser sentuh di HP, gulir horizontal (trackpad/Shift+roda).
+   Isi tetap 6 pilihan, tanpa panah dan tanpa titik. */
+#gridCampaign{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;cursor:grab}
+#gridCampaign::-webkit-scrollbar{display:none}
+#gridCampaign .kartu{flex:0 0 calc((100% - 32px)/3);scroll-snap-align:start}
+#gridCampaign .kartu img{-webkit-user-drag:none;user-select:none}
+#gridCampaign.sedang-digeser{cursor:grabbing;scroll-snap-type:none}
+@media(max-width:820px){#gridCampaign{gap:12px}#gridCampaign .kartu{flex-basis:82vw}}
 .kartu{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:var(--bayangan);cursor:pointer;transition:transform .15s}
 .kartu:hover{transform:translateY(-3px)}
 .kartu .sampul{aspect-ratio:16/9;width:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;text-align:center;padding:12px;position:relative}
@@ -1433,7 +1442,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=552"></script>
+<script src="/assets/utama.js?v=553"></script>
 <script src="/assets/info.js?v=540"></script>
 <script src="/assets/tahap2.js?v=544"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>

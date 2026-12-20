@@ -586,6 +586,45 @@ function pilihKategori(k,tanpaGulir){
   if(bagian) bagian.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
+/* Seret mouse untuk jalur Jembatan Kebaikan di desktop/PC.
+   Sentuh di HP memakai geser bawaan peramban (overflow-x), jadi
+   penangan ini hanya untuk mouse agar tidak mengganggu sentuhan.
+   Klik kartu sesudah menyeret ditahan agar tidak membuka campaign. */
+function pasangGeserJembatan(grid){
+  if(!grid || grid.dataset.geserTerpasang) return;
+  grid.dataset.geserTerpasang="1";
+  let awalX=null, awalGeser=0, menyeret=false, baruDigeser=false;
+  grid.addEventListener("dragstart",e=>e.preventDefault());
+  grid.addEventListener("pointerdown",e=>{
+    if(e.pointerType!=="mouse" || e.button!==0) return;
+    awalX=e.clientX; awalGeser=grid.scrollLeft; menyeret=false;
+  });
+  grid.addEventListener("pointermove",e=>{
+    if(awalX===null || e.pointerType!=="mouse") return;
+    const dx=e.clientX-awalX;
+    if(!menyeret && Math.abs(dx)>4){
+      menyeret=true;
+      grid.classList.add("sedang-digeser");
+      try{ grid.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    if(menyeret) grid.scrollLeft=awalGeser-dx;
+  });
+  const selesai=e=>{
+    if(awalX===null) return;
+    awalX=null;
+    if(menyeret){
+      menyeret=false;
+      baruDigeser=true;
+      grid.classList.remove("sedang-digeser");
+      setTimeout(()=>{ baruDigeser=false; },150);
+    }
+  };
+  grid.addEventListener("pointerup",selesai);
+  grid.addEventListener("pointercancel",selesai);
+  grid.addEventListener("click",e=>{
+    if(baruDigeser){ e.stopPropagation(); e.preventDefault(); baruDigeser=false; }
+  },true);
+}
 function renderCampaign(filterTeks=""){
   const grid=document.getElementById("gridCampaign");
   if(!grid) return;
@@ -610,8 +649,8 @@ function renderCampaign(filterTeks=""){
   }
   const kosong=document.getElementById("hasilKosong");
   if(kosong) kosong.classList.toggle("sembunyi", daftar.length>0);
-  const batasBeranda = window.innerWidth<=820 ? 2 : 6;
-  grid.innerHTML = daftar.slice(0,batasBeranda).map(kartuHTML).join("");
+  grid.innerHTML = daftar.slice(0,6).map(kartuHTML).join("");
+  pasangGeserJembatan(grid);
   const gridSemua=document.getElementById("gridSemua");
   const katalog=document.getElementById("daftarKatalog");
   if(gridSemua) gridSemua.innerHTML = daftar.map(kartuHTML).join("");
