@@ -4,7 +4,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC";
 // ==============================================================
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const POHON_KATEGORI = {
-  "Kesehatan": ["Pengobatan Bayi & Anak","Pengobatan Remaja & Dewasa","Pengobatan Lansia","Ibu & Persalinan","Alat Bantu Medis","Operasi","Rawat Inap","Pengobatan Kanker","Cuci Darah","Kesehatan Jiwa"],
+  "Kesehatan": ["Pengobatan Bayi & Anak","Pengobatan Remaja & Dewasa","Pengobatan Lansia","Ibu & Persalinan","Alat Bantu Medis","Operasi","Rawat Inap","Pengobatan Kanker","Cuci Darah","Kesehatan Jiwa","Fasilitas Umum","Layanan Kesehatan","Rumah Singgah"],
   "Peduli Lansia": ["Lansia Sebatang Kara","Lansia Pejuang Nafkah","Perawatan & Pengobatan Lansia","Rumah Layak Lansia"],
   "Anak & Yatim": ["Santunan Yatim Piatu","Beasiswa Anak Yatim","Gizi & Perlengkapan Sekolah","Anak Terlantar","Anak Sebatang Kara","Anak Pejuang","Yatim","Piatu","Yatim Piatu"],
   "Pendidikan": ["Beasiswa Pendidikan","Sarana Belajar","Guru Honorer","Bangunan Sekolah","Pesantren & Madrasah"],
@@ -25,8 +25,17 @@ function indukKategori(k){
   for(const induk in POHON_KATEGORI) if(POHON_KATEGORI[induk].includes(k)) return induk;
   return k;
 }
+/* Sama seperti website: kategori induk pada kolom kategori selalu menang,
+   agar subkategori Kesehatan "Fasilitas Umum" tidak tertukar dengan
+   kategori induk Fasilitas Umum. */
+function indukCampaignAdmin(c){
+  if(!c) return "";
+  if(POHON_KATEGORI[c.kategori]) return c.kategori;
+  return indukKategori(c.subkategori||c.kategori);
+}
 function cocokKategori(c, aktif){
-  return aktif==="Semua" || c.kategori===aktif || indukKategori(c.kategori)===aktif;
+  if(aktif==="Fasilitas Umum") return indukCampaignAdmin(c)===aktif;
+  return aktif==="Semua" || c.kategori===aktif || c.subkategori===aktif || indukCampaignAdmin(c)===aktif;
 }
 const rupiah = n => "Rp" + Number(n||0).toLocaleString("id-ID");
 let daftarCampaign = [];
@@ -581,9 +590,8 @@ async function tampilPanel(){
   const sel = document.getElementById("cKategori");
   document.getElementById("cSubkategori").innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}">` + subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
-  sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
-    `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
-    subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
+  sel.innerHTML = Object.keys(POHON_KATEGORI).map(induk=>
+    `<option value="${induk}">${induk} (umum)</option>`).join("");
   await muatCampaign();
   if(bolehTulis("campaign","sapa","kabar")) await terbitkanKabarBerakhirOtomatis();
   if(bolehTulis("campaign","keuangan")) await muatBeranda();
@@ -977,7 +985,7 @@ function gambarProgramSapa(){
   const subkategori=document.getElementById("saringSubkategoriProgramSapa")?.value||"";
   const semuaProgram=daftarCampaign.filter(c=>c.penggalang==="SAPA Sesama");
   let daftar=semuaProgram;
-  if(kategori) daftar=daftar.filter(c=>indukKategori(c.kategori)===kategori||indukKategori(c.subkategori)===kategori);
+  if(kategori) daftar=daftar.filter(c=>indukCampaignAdmin(c)===kategori);
   if(subkategori) daftar=daftar.filter(c=>c.subkategori===subkategori||c.kategori===subkategori);
   if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" "+(c.subkategori||"")+" #"+(c.slug||"")).toLowerCase().includes(kata));
   const jumlah=document.getElementById("jumlahProgramSapa");
@@ -988,7 +996,7 @@ function gambarProgramSapa(){
   document.getElementById("listProgramSapa").innerHTML=daftar.length?daftar.map(c=>`
     <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
       ${urlAman(c.foto)?`<img src="${urlAman(c.foto)}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
-      <div style="flex:1;min-width:0"><b>${esc(c.judul)}</b><br><small style="color:#6b7f8d">${esc(indukKategori(c.kategori))}${c.subkategori&&c.subkategori!==indukKategori(c.kategori)?" — "+esc(c.subkategori):c.kategori!==indukKategori(c.kategori)?" — "+esc(c.kategori):""} · ${esc(c.status)} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
+      <div style="flex:1;min-width:0"><b>${esc(c.judul)}</b><br><small style="color:#6b7f8d">${esc(indukCampaignAdmin(c))}${c.subkategori&&c.subkategori!==indukCampaignAdmin(c)?" — "+esc(c.subkategori):c.kategori!==indukCampaignAdmin(c)?" — "+esc(c.kategori):""} · ${esc(c.status)} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;width:100%">
         <button class="btn btn-kecil" onclick="kelolaCampaign(${Number(c.id)||0},'ubah')">Ubah &amp; Rincian</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${Number(c.id)||0},'pencairan')">Ajukan Pencairan</button>
@@ -1066,7 +1074,7 @@ function programCampaignAdmin(c,daftar){
 /* Struktur terkunci: kesehatan satu penerima = pos kesehatan;
    program umum & non-kesehatan satu penerima = Kebutuhan Utama/Lainnya. */
 function umumCampaignAdmin(c,daftar){
-  return programCampaignAdmin(c,daftar)||indukKategori(c.kategori)!=="Kesehatan";
+  return programCampaignAdmin(c,daftar)||indukCampaignAdmin(c)!=="Kesehatan";
 }
 function posUntukCampaign(c){
   const daftar=Array.isArray(c.rincian)?c.rincian:[];
@@ -1692,6 +1700,11 @@ function muatDraftAdmin(paksa){
   if(paksa&&idEl&&idEl.value&&!confirm("Formulir sedang mengubah campaign lain. Ganti isinya dengan draft tersimpan?")) return false;
   if(idEl) idEl.value="";
   KOLOM_DRAFT_ADMIN.forEach(id=>{ const el=document.getElementById(id); if(el&&isi[id]!==undefined) el.value=isi[id]; });
+  const katDraft=document.getElementById("cKategori"), subDraft=document.getElementById("cSubkategori");
+  if(katDraft&&subDraft){
+    if(katDraft.value==="Fasilitas Umum"&&POHON_KATEGORI["Kesehatan"].includes(subDraft.value)&&!POHON_KATEGORI["Fasilitas Umum"].includes(subDraft.value)) katDraft.value="Kesehatan";
+    else if(!POHON_KATEGORI[katDraft.value]) katDraft.value=indukKategori(katDraft.value);
+  }
   document.getElementById("cTidakTerbatas").checked=!!isi.cTidakTerbatas; sesuaikanTidakTerbatasAdmin();
   if(typeof sesuaikanPengaju==="function") sesuaikanPengaju();
   if(typeof sesuaikanJenisCampaignAdmin==="function") sesuaikanJenisCampaignAdmin();
@@ -1891,7 +1904,7 @@ function ubahCampaign(id){
     : "Link terkunci: sudah diiklankan.";
   document.getElementById("cJudul").disabled = sudahIklan && !kontrolPenuh;
   document.getElementById("hitungJudul").textContent = sudahIklan ? (kontrolPenuh ? "Sudah diiklankan: hanya admin kontrol penuh dan admin campaign yang dapat mengganti nama." : "Nama campaign terkunci: sudah diiklankan, tidak dapat diganti.") : "";
-  document.getElementById("cKategori").value = c.kategori;
+  document.getElementById("cKategori").value = indukCampaignAdmin(c);
   document.getElementById("cPenggalang").value = c.penggalang;
   document.getElementById("cTarget").value = c.target;
   document.getElementById("cSisa").value = c.sisa_hari??""; document.getElementById("cTidakTerbatas").checked=!c.tanggal_berakhir; document.getElementById("cBerakhir").value = c.tanggal_berakhir || ""; sesuaikanTidakTerbatasAdmin();
@@ -2321,7 +2334,7 @@ function gambarPengajuan(){
       const pelengkap=(Array.isArray(b.pelengkap_data)?b.pelengkap_data:[]).map((x,i)=>`<a ${atributBerkas(x&&x.url)} download target="_blank" rel="noopener">Unduh pelengkap data ${i+1}${x&&x.keterangan?" ("+esc(x.keterangan)+")":""}</a>`);
       const semua=[...tautan,...pelengkap];
       return semua.length?"<b>Berkas admin:</b><br>"+semua.join("<br>")+"<br>":""; })():""}
-    <b>Rincian:</b><br>${standarkanRincianAdmin(p.rincian,String(p.jenis_campaign||"")==="program"||indukKategori(p.kategori)!=="Kesehatan").map(pos=>esc(pos[0])+": "+rupiah(pos[1])+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+labelSubAdmin(sub)+": "+rupiah(normalSubAdmin(sub)[1])).join("<br>"):"")).join("<br>")||"-"}<br>
+    <b>Rincian:</b><br>${standarkanRincianAdmin(p.rincian,String(p.jenis_campaign||"")==="program"||indukCampaignAdmin(p)!=="Kesehatan").map(pos=>esc(pos[0])+": "+rupiah(pos[1])+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+labelSubAdmin(sub)+": "+rupiah(normalSubAdmin(sub)[1])).join("<br>"):"")).join("<br>")||"-"}<br>
     <b>Cerita &amp; Latar Belakang Program:</b>
     <p style="white-space:pre-line;margin:6px 0">${esc(p.cerita||"")}</p>
     </div></details>
@@ -2395,7 +2408,7 @@ async function reviewPengajuan(id,tingkat){
       if(tingkat==="optimasi"&&(!lama||lama.tingkat_verifikasi!=="optimasi")) kabarGagal=!(await kabarOtomatisSapa(p.campaign_id,"optimasi"));
       if(tingkat!=="optimasi"&&lama&&lama.tingkat_verifikasi==="optimasi") kabarGagal=!(await kabarOtomatisSapa(p.campaign_id,"iklanBerakhir"))||kabarGagal;
     } else {
-      const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,target:p.target,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:tingkat==="optimasi",tingkat_verifikasi:tingkat,rincian:p.rincian||[],jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
+      const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,subkategori:p.subkategori||null,penggalang:p.nama_pengaju,target:p.target,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:tingkat==="optimasi",tingkat_verifikasi:tingkat,rincian:p.rincian||[],jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
       if(error){ await batalkanKlaim(); alert("Gagal menerbitkan campaign. Review dibatalkan, coba lagi."); return; }
     }
     alert("Review selesai: campaign "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi")+"."+(kabarGagal?" Kabar otomatisnya gagal diterbitkan; terbitkan manual lewat Formulir Kabar Terbaru.":""));
