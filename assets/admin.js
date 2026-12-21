@@ -1454,6 +1454,28 @@ function muatDraftAdmin(paksa){
   return true;
 }
 function hapusDraftAdmin(){ try{ localStorage.removeItem(KUNCI_DRAFT_ADMIN); }catch(e){} }
+function pesanGagalSimpanCampaign(error){
+  const kode=String((error&&error.code)||"");
+  const teks=[error&&error.message,error&&error.details,error&&error.hint].filter(Boolean).join(" ");
+  const rendah=teks.toLowerCase();
+  if(kode==="23502"&&(rendah.includes("tanggal_berakhir")||rendah.includes("sisa_hari")))
+    return "Campaign belum tersimpan: pilihan “Tidak terbatas” belum diterima database karena tanggal berakhir/sisa hari masih wajib diisi di server. Isianmu tetap utuh; hubungi Founder agar perbaikan database dijalankan, lalu klik Terbitkan lagi tanpa mengubah isian.";
+  if(kode==="23502")
+    return "Campaign belum tersimpan: ada kolom wajib yang ditolak server ("+teks+"). Isianmu tetap utuh; lengkapi bagian itu lalu klik Terbitkan lagi.";
+  if(kode==="23505"||rendah.includes("duplicate key")||rendah.includes("already exists"))
+    return "Campaign belum tersimpan: link program sudah dipakai campaign lain. Ganti link program, lalu klik Terbitkan lagi.";
+  if(kode==="23514")
+    return "Campaign belum tersimpan: ada isian yang melanggar aturan data server ("+teks+"). Isianmu tetap utuh; perbaiki isian yang disebut lalu klik Terbitkan lagi.";
+  if(kode==="42501"||rendah.includes("row-level security")||rendah.includes("permission denied"))
+    return "Campaign belum tersimpan: akun ini tidak punya izin mengubah campaign tersebut. Masuk dengan akun admin yang berhak, lalu klik Terbitkan lagi.";
+  if(kode==="PGRST204"||rendah.includes("could not find")&&rendah.includes("column"))
+    return "Campaign belum tersimpan: struktur database belum cocok dengan formulir ("+teks+"). Isianmu tetap utuh; hubungi Founder agar database diselaraskan.";
+  if(rendah.includes("jwt")||rendah.includes("session")||rendah.includes("not authenticated"))
+    return "Campaign belum tersimpan: sesi masuk sudah berakhir. Masuk lagi, lalu klik Terbitkan lagi.";
+  if(rendah.includes("failed to fetch")||rendah.includes("network"))
+    return "Campaign belum tersimpan: koneksi ke server terputus. Periksa internet, lalu klik Terbitkan lagi; isianmu tetap utuh.";
+  return "Campaign belum tersimpan karena server menolak perubahan"+(kode?" (kode "+kode+")":"")+(teks?": "+teks:"")+". Isianmu tetap utuh; coba klik Terbitkan lagi, dan bila tetap gagal sampaikan pesan ini ke Founder.";
+}
 async function simpanCampaign(){
   if(!wajibJobdesk(["campaign","sapa"],"menerbitkan/mengubah campaign")) return;
   sesuaikanTidakTerbatasAdmin();
@@ -1520,7 +1542,7 @@ async function simpanCampaign(){
     } else { data.kunci_yayasan = null; data.kunci_platform = null; }
     const hasil = id ? await sb.from("campaigns").update(data).eq("id", id)
       : await sb.from("campaigns").insert(data).select("id").single();
-    if (hasil.error) throw new Error("terjadi kesalahan");
+    if (hasil.error) throw new Error(pesanGagalSimpanCampaign(hasil.error));
     const idTersimpan = id ? Number(id) : (hasil.data&&hasil.data.id);
     const dicairkanForm = Number(document.getElementById("cDicairkan").value||0);
     if(idTersimpan && dicairkanForm !== Number((lamaC&&lamaC.dicairkan)||0)){
