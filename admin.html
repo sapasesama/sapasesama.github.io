@@ -266,9 +266,9 @@
         <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata atau paragraf, pilihan fitur muncul melayang dekat bloknya; atau klik B untuk tebal, I untuk miring, Ukuran huruf Kecil/Normal/Besar/Judul, Link untuk tautan. Foto disisipkan di posisi kursor terakhir, maks 20 foto, otomatis maks 1 MB — foto langsung terlihat di sini.</small>
         <h4 style="margin:18px 0 4px;color:#0a5a84">Khusus Admin</h4>
         <div class="grid2">
-          <div><label>Penggalang dana (tampil publik, mengikuti data di atas)</label><input id="cPenggalang" value="SAPA Tasikmalaya"></div>
+          <div><label>Penggalang dana (tampil publik, mengikuti data di atas)</label><input id="cPenggalang" value="SAPA Tasikmalaya" oninput="sesuaikanTidakTerbatasAdmin()"></div>
           <div><label>Target (Rp)</label><input id="cTarget" type="number" min="0"></div>
-          <div><label>Tanggal berakhir penggalangan</label><input id="cBerakhir" type="date"><input id="cSisa" type="hidden" value="90"></div>
+          <div><label>Tanggal berakhir penggalangan</label><input id="cBerakhir" type="date"><label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:700"><input id="cTidakTerbatas" type="checkbox" style="width:auto" onchange="sesuaikanTidakTerbatasAdmin()"> Tidak terbatas</label><small id="keteranganTidakTerbatas" style="color:#6b7f8d">Tidak terbatas hanya untuk program SAPA Sesama. Penggalang publik maksimal 1 tahun.</small><input id="cSisa" type="hidden" value="90"></div>
           <div><label>Status</label><select id="cStatus"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="arsip">Arsip</option></select></div>
           <div><label>Prioritas (masuk Program Prioritas)</label><select id="cPrioritas"><option value="false">Tidak</option><option value="true">Ya</option></select></div>
           <div><label>Biaya iklan terpakai (Rp)</label><input id="cIklanTerpakai" type="number" min="0" value="0"></div>
@@ -672,7 +672,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=558"></script>
+<script src="assets/admin.js?v=559"></script>
 <script src="assets/admin-dana.js?v=556"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>

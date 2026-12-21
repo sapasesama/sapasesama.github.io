@@ -155,7 +155,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       }
       CAMPAIGNS.push({
       id: Number(c.id), judul: teksAman(c.judul), kategori: teksAman(c.kategori), penggalang: teksAman(c.penggalang),
-      target: Number(c.target)||0, terkumpul: Number(c.terkumpul)||0, sisaHari, tanggalBerakhir: c.tanggal_berakhir||"",
+      target: Number(c.target)||0, terkumpul: Number(c.terkumpul)||0, sisaHari: c.tanggal_berakhir?sisaHari:null, tanpaBatas: !c.tanggal_berakhir, tanggalBerakhir: c.tanggal_berakhir||"",
       darurat: c.prioritas || [8,9,10,11,12,13].includes(c.id), warna: "linear-gradient(120deg,#0a5a84,#0aa6bd)",
       foto: urlAman(c.foto), slug: teksAman(c.slug||"").replace(/['\s]+/g,"-"), galeri: daftarUrlAman(c.galeri), cerita: c.cerita || "",
       donatur: donaturPer[c.id] || [], rincian: rincianAman(c.rincian), emailPengaju: null,

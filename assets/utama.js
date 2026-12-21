@@ -1617,7 +1617,7 @@ function gambarCampaignSaya(){
       <div style="flex:1;min-width:0">
         <b>${escHTML(c.judul)}</b><br>
         <span style="font-size:13px;color:#5a7182">#${escHTML(c.slug||c.id)} · ${c.tingkat_verifikasi==="optimasi"?"Terverifikasi & Dioptimasi":c.tingkat_verifikasi==="terverifikasi"?"Terverifikasi":"Belum terverifikasi"} · ${jumlahDonatur(c)} donatur</span><br>
-        <span style="font-size:13.5px">Raihan <b>${rp(c.terkumpul)}</b> · ${persen}% dari ${rp(c.target)} · ${c.tanggal_berakhir?(()=>{const sisa=Math.round((new Date(c.tanggal_berakhir+"T00:00:00")-hariIni)/86400000); return sisa>0?sisa+" hari lagi":sisa===0?"Hari terakhir":"Berakhir";})():"Sisa hari: "+(c.sisa_hari??"-")}</span><br>
+        <span style="font-size:13.5px">Raihan <b>${rp(c.terkumpul)}</b> · ${persen}% dari ${rp(c.target)} · ${c.tanggal_berakhir?(()=>{const sisa=Math.round((new Date(c.tanggal_berakhir+"T00:00:00")-hariIni)/86400000); return sisa>0?sisa+" hari lagi":sisa===0?"Hari terakhir":"Berakhir";})():"Tidak terbatas"}</span><br>
         <span style="font-size:13.5px">Saldo bisa dicairkan <b>${rp(saldo)}</b>${c.dibuat_pada?" · Dibuat "+new Date(c.dibuat_pada).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}</span>
       </div>
       <span style="background:#e8f2f7;color:var(--biru-gelap);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;flex:none">${labelStatus}</span>

@@ -1396,12 +1396,32 @@ function sesuaikanJenisCampaignAdmin(){
   if(typeof rincianAdmin!=="undefined"&&rincianAdmin.length&&document.getElementById("editorRincian")){
     rincianAdmin=rincianBaku(rincianDariEditor()); gambarEditorRincian();
   }
+  if(typeof sesuaikanTidakTerbatasAdmin==="function") sesuaikanTidakTerbatasAdmin();
 }
 const KUNCI_DRAFT_ADMIN="draftAdminSapa";
 const KOLOM_DRAFT_ADMIN=["cJudul","cSlug","cKategori","cSubkategori","cJenisCampaign","cJenisPengaju","cPenggalang","cTarget","cSisa","cBerakhir","cStatus","cPrioritas","cTerverifikasi","cFotoUrl","cNamaPenerima","cNikPenerima","cKkPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cAjakan","cUsia","cNamaLembaga","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang"];
+function programSapaSesamaAdmin(){
+  const penggalang=document.getElementById("cPenggalang");
+  return !!penggalang&&penggalang.value.trim()==="SAPA Sesama";
+}
+function batasBerakhirPublikAdmin(){
+  const batas=new Date(); batas.setHours(0,0,0,0); batas.setDate(batas.getDate()+365);
+  return batas.getFullYear()+"-"+String(batas.getMonth()+1).padStart(2,"0")+"-"+String(batas.getDate()).padStart(2,"0");
+}
+function sesuaikanTidakTerbatasAdmin(){
+  const tidak=document.getElementById("cTidakTerbatas"), tanggal=document.getElementById("cBerakhir"), keterangan=document.getElementById("keteranganTidakTerbatas");
+  if(!tidak||!tanggal) return;
+  const programSapa=programSapaSesamaAdmin();
+  tidak.disabled=!programSapa;
+  if(!programSapa) tidak.checked=false;
+  tanggal.max=programSapa?"":batasBerakhirPublikAdmin();
+  tanggal.disabled=programSapa&&tidak.checked;
+  if(programSapa&&tidak.checked) tanggal.value="";
+  if(keterangan) keterangan.textContent=programSapa?"Centang “Tidak terbatas” untuk mengosongkan tanggal berakhir program SAPA Sesama.":"Tidak terbatas hanya untuk program SAPA Sesama. Penggalang publik maksimal 1 tahun.";
+}
 async function simpanDraftAdmin(){
   if(!wajibJobdesk(["campaign","sapa"],"menyimpan draft campaign")) return;
-  const isi={cerita:document.getElementById("cCerita").innerHTML,rincian:rincianDariEditor(),disimpan:new Date().toISOString()};
+  const isi={cerita:document.getElementById("cCerita").innerHTML,rincian:rincianDariEditor(),disimpan:new Date().toISOString(),cTidakTerbatas:document.getElementById("cTidakTerbatas").checked};
   KOLOM_DRAFT_ADMIN.forEach(id=>{ const el=document.getElementById(id); if(el) isi[id]=el.value; });
   try{ localStorage.setItem(KUNCI_DRAFT_ADMIN,JSON.stringify(isi)); }
   catch(e){ pesan("pesanSimpanCampaign","Draft gagal disimpan di browser ini (penyimpanan penuh/diblokir). Salin isian pentingmu dulu, lalu coba Simpan Campaign lagi.",false); return; }
@@ -1419,6 +1439,7 @@ function muatDraftAdmin(paksa){
   if(paksa&&idEl&&idEl.value&&!confirm("Formulir sedang mengubah campaign lain. Ganti isinya dengan draft tersimpan?")) return false;
   if(idEl) idEl.value="";
   KOLOM_DRAFT_ADMIN.forEach(id=>{ const el=document.getElementById(id); if(el&&isi[id]!==undefined) el.value=isi[id]; });
+  document.getElementById("cTidakTerbatas").checked=!!isi.cTidakTerbatas; sesuaikanTidakTerbatasAdmin();
   if(typeof sesuaikanPengaju==="function") sesuaikanPengaju();
   if(typeof sesuaikanJenisCampaignAdmin==="function") sesuaikanJenisCampaignAdmin();
   /* sesuaikan* dapat mengubah cJenisPengaju/cPenggalang; pulihkan nilai draft. */
@@ -1435,6 +1456,9 @@ function muatDraftAdmin(paksa){
 function hapusDraftAdmin(){ try{ localStorage.removeItem(KUNCI_DRAFT_ADMIN); }catch(e){} }
 async function simpanCampaign(){
   if(!wajibJobdesk(["campaign","sapa"],"menerbitkan/mengubah campaign")) return;
+  sesuaikanTidakTerbatasAdmin();
+  if(!programSapaSesamaAdmin()&&document.getElementById("cBerakhir").value>batasBerakhirPublikAdmin())
+    return pesan("pesanSimpanCampaign","Tanggal berakhir penggalang publik maksimal 1 tahun. Perbaiki tanggalnya, lalu terbitkan lagi.",false);
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   if(!mulaiAksi("simpanCampaign")){ alert("Campaign sedang disimpan. Tunggu sampai selesai."); return; }
   try{
@@ -1451,8 +1475,8 @@ async function simpanCampaign(){
       kategori: document.getElementById("cKategori").value,
       penggalang: document.getElementById("cPenggalang").value.trim() || "SAPA Tasikmalaya",
       target: (()=>{ const r=rincianDariEditor(); const dasar=r.filter(x=>x[0]!==POS_YAYASAN&&x[0]!==POS_PLATFORM&&x[0]!==POS_IKLAN).reduce((a,x)=>a+x[1],0); return dasar>0?r.reduce((a,x)=>a+x[1],0):Number(document.getElementById("cTarget").value||0); })(),
-      sisa_hari: Math.max(0,Math.round((new Date((document.getElementById("cBerakhir").value||new Date(Date.now()+90*86400000).toISOString().slice(0,10))+"T00:00:00")-new Date(new Date().toDateString()))/86400000)),
-      tanggal_berakhir: document.getElementById("cBerakhir").value||new Date(Date.now()+90*86400000).toISOString().slice(0,10),
+      sisa_hari: (programSapaSesamaAdmin()&&document.getElementById("cTidakTerbatas").checked)?null:Math.max(0,Math.round((new Date((document.getElementById("cBerakhir").value||new Date(Date.now()+90*86400000).toISOString().slice(0,10))+"T00:00:00")-new Date(new Date().toDateString()))/86400000)),
+      tanggal_berakhir: (programSapaSesamaAdmin()&&document.getElementById("cTidakTerbatas").checked)?null:(document.getElementById("cBerakhir").value||new Date(Date.now()+90*86400000).toISOString().slice(0,10)),
       status: document.getElementById("cStatus").value,
       prioritas: document.getElementById("cPrioritas").value === "true",
       terverifikasi: document.getElementById("cTerverifikasi").value === "optimasi", tingkat_verifikasi: document.getElementById("cTerverifikasi").value,
@@ -1547,6 +1571,7 @@ function sesuaikanPengaju(){
   ikutiNamaPenggalang();
   if(lembaga) document.getElementById("cHubunganPilih").value="Lembaga/Yayasan";
   if(komunitas) document.getElementById("cHubunganPilih").value="Komunitas";
+  if(typeof sesuaikanTidakTerbatasAdmin==="function") sesuaikanTidakTerbatasAdmin();
 }
 function gambarHasilPerubahan(){
   const kata=(document.getElementById("cariPerubahan")?.value||"").trim().toLowerCase();
@@ -1594,7 +1619,7 @@ function ubahCampaign(id){
   document.getElementById("cKategori").value = c.kategori;
   document.getElementById("cPenggalang").value = c.penggalang;
   document.getElementById("cTarget").value = c.target;
-  document.getElementById("cSisa").value = c.sisa_hari; document.getElementById("cBerakhir").value = c.tanggal_berakhir || new Date(Date.now()+(c.sisa_hari||90)*86400000).toISOString().slice(0,10);
+  document.getElementById("cSisa").value = c.sisa_hari??""; document.getElementById("cTidakTerbatas").checked=!c.tanggal_berakhir; document.getElementById("cBerakhir").value = c.tanggal_berakhir || ""; sesuaikanTidakTerbatasAdmin();
   document.getElementById("cStatus").value = c.status;
   document.getElementById("cPrioritas").value = String(c.prioritas);
   document.getElementById("cTerverifikasi").value = c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum");
@@ -1838,7 +1863,7 @@ function resetFormCampaign(tanpaTanya){
   ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cKkPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cSubkategori","cAjakan","cUsia","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML=""; document.getElementById("cCerita").innerHTML="";
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
-  document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90; document.getElementById("cBerakhir").value=new Date(Date.now()+90*86400000).toISOString().slice(0,10);
+  document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90; document.getElementById("cTidakTerbatas").checked=false; document.getElementById("cBerakhir").value=new Date(Date.now()+90*86400000).toISOString().slice(0,10); sesuaikanTidakTerbatasAdmin();
   document.getElementById("cPenggalang").value="SAPA Tasikmalaya";
   const slugEl=document.getElementById("cSlug"); slugEl.value=""; slugEl.disabled=false;
   document.getElementById("cJudul").disabled=false; document.getElementById("hitungJudul").textContent="";
