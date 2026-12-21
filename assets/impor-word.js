@@ -696,7 +696,11 @@ async function imporWord(pilihan){
     let blob;
     try{ blob=await kompresFoto(blobAsli); }
     catch(e){
-      throw gagal("Foto ke-"+(i+1)+" di dokumen tidak bisa diproses ("+(e.pesanPengguna||e.message)+"). Cerita lama tidak berubah.");
+      /* Foto berformat tidak didukung (mis. EMF/TIFF) dilewati dengan
+         catatan, bukan menggagalkan seluruh impor cerita. */
+      peringatan.push("foto ke-"+(i+1)+" dilewati: "+(e.pesanPengguna||e.message));
+      urlPerJalur.set(jalur,"");
+      continue;
     }
     let url;
     try{ url=await unggahFoto(blob,"foto-word-"+(i+1)+".jpg"); }
