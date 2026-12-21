@@ -55,8 +55,9 @@
 <body>
 <header><b>Pusat Kendali SAPA Sesama</b>
   <span id="menuKelompok" class="sembunyi" style="display:none;gap:8px;flex-wrap:wrap;margin-left:36px">
-    <button id="kelompokKerja" onclick="pindahKelompok('kerja')" style="background:#fff;color:#0a5a84;border:0;padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pekerjaan Campaign &amp; Dana</button>
+    <button id="kelompokKerja" onclick="pindahKelompok('kerja')" style="background:#fff;color:#0a5a84;border:0;padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pekerjaan Campaign</button>
     <button id="kelompokSapa" onclick="pindahKelompok('sapa')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Program SAPA Sesama</button>
+    <button id="kelompokKeuangan" onclick="pindahKelompok('keuangan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Keuangan</button>
     <button id="kelompokTampilan" onclick="pindahKelompok('tampilan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengaturan Tampilan Website</button>
   </span>
   <span style="display:flex;gap:8px;margin-left:auto">
@@ -86,13 +87,19 @@
       <button data-tab="laporan" onclick="pindahTab('laporan')">Formulir Kabar Terbaru</button>
             <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Review Pengajuan</button>
       
-      <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk <span id="lencanaDonasiMenunggu" style="display:none;background:#c0392b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800"></span></button>
-      <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
     </nav>
     <nav id="navSapa" class="sembunyi">
       <button data-tab="program-sapa" class="aktif" onclick="pindahTab('program-sapa')">Campaign SAPA Sesama</button>
       <button data-tab="campaign" onclick="pindahTab('campaign')">Pengajuan &amp; Perubahan Program</button>
       <button data-tab="laporan" onclick="pindahTab('laporan')">Formulir Kabar Terbaru</button>
+    </nav>
+    <nav id="navKeuangan" class="sembunyi">
+      <button id="keuangan-dashboard" data-tab="dashboard" onclick="pindahTab('dashboard');muatDashboardAdmin()">Dashboard</button>
+      <button id="keuangan-donasi" data-tab="donasi" onclick="bukaKeuangan('donasi')">Donasi Masuk <span id="lencanaDonasiMenunggu" style="display:none;background:#c0392b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800"></span></button>
+      <button id="keuangan-menunggu" data-tab="donasi" onclick="bukaKeuangan('menunggu')">Donasi Manual Menunggu Persetujuan</button>
+      <button id="keuangan-pencairan" data-tab="pencairan" onclick="bukaKeuangan('pencairan')">Pencairan</button>
+      <button id="keuangan-laporan" data-tab="pencairan" onclick="bukaKeuangan('laporan')">Laporan Keuangan</button>
+      <button id="keuangan-kwitansi" data-tab="pencairan" onclick="bukaKeuangan('kwitansi')">Kwitansi</button>
     </nav>
     <nav id="navTampilan" class="sembunyi">
       <button data-tab="banner-utama" onclick="pindahTab('banner-utama')">Banner Utama</button>
@@ -318,13 +325,13 @@
           <div><label>Biaya admin bank transfer (Rp)</label><input id="pcAdminTransfer" type="number" min="0" value="0"></div>
         </div>
         <button class="btn" style="margin-top:16px" onclick="catatPencairanManual()">Catat &amp; Terbitkan Realisasi</button>
-        <button type="button" class="btn btn-abu" style="margin-top:16px" onclick="unduhLaporanPencairan()">Unduh Laporan Pencairan</button>
+        <button type="button" class="btn btn-abu" id="bagianLaporanKeuangan" style="margin-top:16px" onclick="unduhLaporanPencairan()">Unduh Laporan Pencairan</button>
         <button type="button" class="btn btn-abu" style="margin-top:16px" onclick="unduhLaporanPencairanCSV()">Unduh CSV</button>
       </div>
       <div class="kartu"><h3 style="margin-bottom:10px">Pengajuan Pencairan Dana</h3>
       <input id="cariPencairan" placeholder="Cari judul, link campaign, email pengaju, atau keperluan…" oninput="gambarPencairan()" style="width:100%;margin-bottom:12px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <div id="listPencairan" style="max-height:900px;overflow-y:auto;padding-right:4px">Memuat…</div></div>
-      <div class="kartu"><h3 style="margin-bottom:10px">Laporan Kwitansi Pencairan</h3>
+      <div class="kartu" id="bagianKwitansi"><h3 style="margin-bottom:10px">Laporan Kwitansi Pencairan</h3>
       <p style="color:#5a7182;font-size:13.5px;margin:0 0 12px">Foto kwitansi hanya terlihat admin dan dapat diunduh sebagai data pelengkap pengeluaran pencairan. Pastikan penggalang dana sudah memperbarui Kabar Terbaru galang dananya sendiri sebelum menyetujui. Penolakan wajib disertai catatan alasan untuk penggalang dana.</p>
       <div id="listKwitansi" style="max-height:900px;overflow-y:auto;padding-right:4px">Memuat…</div></div>
     </div>
@@ -662,7 +669,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=555"></script>
+<script src="assets/admin.js?v=557"></script>
 <script src="assets/admin-dana.js?v=556"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>

@@ -154,14 +154,17 @@ function terapkanPeran(){
   if(d.includes("pusat")) return;
   const boleh=[...new Set(d.flatMap(j=>TAB_JOBDESK[j]||[]))];
   document.querySelectorAll("button[data-tab]").forEach(b=>{ if(!boleh.includes(b.dataset.tab)) b.style.display="none"; });
-  const adaKerja=d.some(j=>["campaign","keuangan","kabar"].includes(j));
+  const adaKerja=d.some(j=>["campaign","kabar"].includes(j));
+  const adaKeuangan=boleh.some(t=>["donasi","pencairan"].includes(t));
   const adaSapa=boleh.includes("program-sapa");
   const adaTampilan=boleh.some(t=>["banner-utama","video","statistik","relawan","atur","pemberitahuan"].includes(t));
   const sembunyiKelompok=(id,sembunyi)=>{ const el=document.getElementById(id); if(el&&sembunyi) el.style.display="none"; };
   sembunyiKelompok("kelompokKerja",!adaKerja);
   sembunyiKelompok("kelompokSapa",!adaSapa);
+  sembunyiKelompok("kelompokKeuangan",!adaKeuangan);
   sembunyiKelompok("kelompokTampilan",!adaTampilan);
-  if(!adaKerja&&adaTampilan) pindahKelompok("tampilan");
+  if(!adaKerja&&adaKeuangan) pindahKelompok("keuangan");
+  else if(!adaKerja&&adaTampilan) pindahKelompok("tampilan");
 }
 let daftarPeranCache=[];
 async function muatPeran(){
@@ -682,18 +685,16 @@ function gambarTombolSamping(){
 }
 function kelolaCampaign(id,tujuan){
   campaignDikerjakan=id; gambarTombolSamping();
-  document.getElementById("navKerja").classList.remove("sembunyi");
-  document.getElementById("navSapa").classList.add("sembunyi");
-  document.getElementById("navTampilan").classList.add("sembunyi");
+  tampilKelompok((tujuan==="pencairan"||tujuan==="donasi")?"keuangan":"kerja");
   const c=daftarCampaign.find(x=>x.id===id);
   if(tujuan==="ubah"){ pindahTab("campaign"); ubahCampaign(id); }
-  else if(tujuan==="pencairan"){ pindahTab("pencairan"); const el=document.getElementById("pcCampaign"); if(el) el.value=id;
+  else if(tujuan==="pencairan"){ bukaKeuangan("pencairan"); const el=document.getElementById("pcCampaign"); if(el) el.value=id;
     if(c){ document.getElementById("cariPcCampaign").value=(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id); sesuaikanPosPencairan(c); }
     window.scrollTo({top:0,behavior:"smooth"}); }
   else if(tujuan==="laporan"){ pindahTab("laporan"); resetFormKabar();
     if(c){ document.getElementById("lCampaignCari").value=(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id); pilihCampaignKabar(); }
     window.scrollTo({top:0,behavior:"smooth"}); }
-  else if(tujuan==="donasi"){ pindahTab("donasi");
+  else if(tujuan==="donasi"){ bukaKeuangan("donasi");
     const cari=document.getElementById("cariDonasi"); if(cari) cari.value="";
     const sel=document.getElementById("saringDonasiCampaign"); if(sel) sel.value=String(id);
     if(typeof gambarDonasi==="function") gambarDonasi();
@@ -701,16 +702,33 @@ function kelolaCampaign(id,tujuan){
 }
 
 
-function pindahKelompok(kelompok){
-  document.getElementById("navKerja").classList.toggle("sembunyi",kelompok!=="kerja");
-  document.getElementById("navSapa").classList.toggle("sembunyi",kelompok!=="sapa");
-  document.getElementById("navTampilan").classList.toggle("sembunyi",kelompok!=="tampilan");
-  [["kelompokKerja","kerja"],["kelompokSapa","sapa"],["kelompokTampilan","tampilan"]].forEach(([id,k])=>{
+function tampilKelompok(kelompok){
+  [["navKerja","kerja"],["navSapa","sapa"],["navKeuangan","keuangan"],["navTampilan","tampilan"]].forEach(([id,k])=>{
+    document.getElementById(id).classList.toggle("sembunyi",kelompok!==k);
+  });
+  [["kelompokKerja","kerja"],["kelompokSapa","sapa"],["kelompokKeuangan","keuangan"],["kelompokTampilan","tampilan"]].forEach(([id,k])=>{
     const b=document.getElementById(id), aktif=kelompok===k;
     b.style.background=aktif?"#fff":"transparent"; b.style.color=aktif?"#0a5a84":"#fff"; b.style.border=aktif?"0":"1.5px solid rgba(255,255,255,.7)";
   });
-  pindahTab(kelompok==="kerja"?"beranda":kelompok==="sapa"?"program-sapa":"banner-utama");
+}
+function pindahKelompok(kelompok){
+  tampilKelompok(kelompok);
+  if(kelompok==="keuangan") bukaKeuangan("donasi");
+  else pindahTab(kelompok==="kerja"?"beranda":kelompok==="sapa"?"program-sapa":"banner-utama");
   if(kelompok==="sapa") gambarProgramSapa();
+}
+/* Bagian Keuangan terpisah dari pekerjaan campaign: Donasi Masuk,
+   donasi manual menunggu persetujuan, Pencairan, Laporan Keuangan,
+   dan Kwitansi membuka tab/bagian yang sudah ada, tanpa mengubah
+   fungsi pencatatan, persetujuan, pencairan, laporan, atau kwitansi. */
+function bukaKeuangan(bagian){
+  pindahTab((bagian==="donasi"||bagian==="menunggu")?"donasi":"pencairan");
+  document.querySelectorAll("#navKeuangan button").forEach(b=>b.classList.toggle("aktif",b.id==="keuangan-"+bagian));
+  const tujuan=bagian==="menunggu"?document.getElementById("panelDonasiMenunggu")
+    :bagian==="laporan"?document.getElementById("bagianLaporanKeuangan")
+    :bagian==="kwitansi"?document.getElementById("bagianKwitansi"):null;
+  if(tujuan&&tujuan.innerHTML.trim()!=="") tujuan.scrollIntoView({behavior:"smooth",block:"start"});
+  else window.scrollTo({top:0,behavior:"smooth"});
 }
 function siapkanSaringProgramSapa(){
   const selKategori=document.getElementById("saringKategoriProgramSapa");
@@ -1615,12 +1633,12 @@ function ubahCampaign(id){
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function bukaKanalAdmin(){
-  ["navKerja","navSapa","navTampilan"].forEach(id=>document.getElementById(id).classList.add("sembunyi"));
+  ["navKerja","navSapa","navKeuangan","navTampilan"].forEach(id=>document.getElementById(id).classList.add("sembunyi"));
   pindahTab("kanal");
   muatKanalAdmin();
 }
 function bukaAkunAdmin(){
-  ["navKerja","navSapa","navTampilan"].forEach(id=>document.getElementById(id).classList.add("sembunyi"));
+  ["navKerja","navSapa","navKeuangan","navTampilan"].forEach(id=>document.getElementById(id).classList.add("sembunyi"));
   pindahTab("peran");
   if(typeof muatPeran==="function") muatPeran();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -1656,7 +1674,7 @@ async function muatKanalAdmin(){
     <span style="font-size:13px;color:#5a7182">Dari ${esc(k.dari_email||"-")} · ${k.dibuat?new Date(k.dibuat).toLocaleString("id-ID"):""}</span>
     <p style="font-size:13.5px;margin:8px 0;white-space:pre-line">${esc(k.isi)}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-    ${k.status==="menunggu"&&/donasi manual/i.test(k.jenis||"")?`<button class="btn btn-kecil" onclick="pindahTab('donasi');muatDonasi()">Buka Donasi Masuk untuk Approve/Tolak</button>`:k.status==="menunggu"&&pimpinan?`<button class="btn btn-kecil" onclick="putuskanKanalAdmin(${Number(k.id)||0},'disetujui')">Setujui</button><button class="btn btn-abu btn-kecil" onclick="putuskanKanalAdmin(${Number(k.id)||0},'ditolak')">Tolak</button>`:""}
+    ${k.status==="menunggu"&&/donasi manual/i.test(k.jenis||"")?`<button class="btn btn-kecil" onclick="pindahKelompok('keuangan');muatDonasi()">Buka Donasi Masuk untuk Approve/Tolak</button>`:k.status==="menunggu"&&pimpinan?`<button class="btn btn-kecil" onclick="putuskanKanalAdmin(${Number(k.id)||0},'disetujui')">Setujui</button><button class="btn btn-abu btn-kecil" onclick="putuskanKanalAdmin(${Number(k.id)||0},'ditolak')">Tolak</button>`:""}
     ${!k.dibaca?`<button class="btn btn-abu btn-kecil" onclick="tandaiKanalAdmin(${Number(k.id)||0},{dibaca:true})">Tandai Sudah Dibaca</button>`:""}
     </div>
   </div>`).join(""):"Belum ada notifikasi.";
