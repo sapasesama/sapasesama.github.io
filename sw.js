@@ -4,7 +4,7 @@
    CDN, dan semua lintas-origin TIDAK pernah di-cache — versi lama
    menyimpan semua GET termasuk data pribadi & token. Cache lama
    dibersihkan saat aktivasi (nama cache diganti). */
-const CACHE = "sapa-sesama-v554";
+const CACHE = "sapa-sesama-v555";
 const INTI = [
   "./",
   "./index.html",

@@ -588,6 +588,7 @@ function gambarKelola(){
         <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${Number(c.id)||0},'data')">Akses Perbaikan Data</button>
         <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${Number(c.id)||0},'berkas')">Akses Perbaikan Berkas</button>
         <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${Number(c.id)||0},'keduanya')">Akses Data &amp; Berkas</button>
+        <button class="btn btn-kecil" style="background:#c62828" onclick="hapusCampaign(${Number(c.id)||0})">Hapus Campaign</button>
       </div>
     </div>`).join("");
 }
@@ -763,6 +764,7 @@ function gambarProgramSapa(){
         <button class="btn btn-kecil" onclick="kelolaCampaign(${Number(c.id)||0},'laporan')">Kabar Terbaru</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${Number(c.id)||0},'donasi')">Donasi Masuk</button>
         <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/${esc(encodeURIComponent(c.slug||c.id))}" target="_blank">Lihat di Website</a>
+        <button class="btn btn-kecil" style="background:#c62828" onclick="hapusCampaign(${Number(c.id)||0})">Hapus Campaign</button>
       </div>
     </div>`).join(""):((kata||kategori||subkategori)?"Tidak ada campaign SAPA Sesama yang cocok dengan pencarian atau saringan.":"Belum ada campaign SAPA Sesama.");
 }
@@ -1786,15 +1788,27 @@ async function mintaHapusPermanen(jenis,isi,campaignId){
 async function hapusCampaign(id){
   if(!wajibJobdesk(["campaign","sapa"],"menghapus campaign")) return;
   const c=daftarCampaign.find(x=>x.id===id);
+  if(!c){ alert("Campaign gagal dihapus karena datanya tidak ditemukan di daftar ini. Muat ulang halaman lalu coba lagi."); return; }
+  const nama=c.judul||"campaign ini";
+  const link="sapasesama.github.io/"+(c.slug||c.id);
   if((window.tingkatAdmin??4)>2){
-    if(!confirm("Minta penghapusan permanen campaign ini ke Kanal Admin?")) return;
-    await mintaHapusPermanen("Hapus campaign","Campaign #"+id+" — "+(c?c.judul:"")+" (link #"+(c?(c.slug||c.id):id)+")",id);
+    if(!confirm("Minta penghapusan permanen campaign \""+nama+"\" ke Kanal Admin?\n\nLink: "+link+"\nCampaign belum terhapus sekarang. Penghapusan baru berjalan bila disetujui Founder sampai Pengawas di Kanal Admin.\n\nKlik OK untuk mengirim permintaan, Batal untuk membatalkan.")) return;
+    await mintaHapusPermanen("Hapus campaign","Campaign #"+id+" — "+nama+" (link #"+(c.slug||c.id)+")",id);
     return;
   }
-  if (!confirm("Hapus campaign ini secara permanen? Tindakan ini tidak bisa dibatalkan.")) return;
-  const { error } = await sb.from("campaigns").delete().eq("id", id);
-  if (error) return pesan("panelPesan", "terjadi kesalahan", false);
-  pesan("panelPesan", "Campaign dihapus."); muatCampaign();
+  if(!confirm("Hapus campaign \""+nama+"\" secara permanen?\n\nLink: "+link+"\nCampaign akan hilang dari website dan dari daftar ini. Tindakan ini tidak bisa dibatalkan.\n\nKlik OK untuk menghapus, Batal untuk membatalkan.")) return;
+  if(!mulaiAksi("hapus-campaign-"+id)) return;
+  try{
+    const { data, error } = await sb.from("campaigns").delete().eq("id", id).select("id");
+    if(error||!data||!data.length){
+      const gagal="Campaign \""+nama+"\" gagal dihapus. Campaign masih ada; muat ulang halaman lalu coba lagi.";
+      pesan("panelPesan",gagal,false); alert(gagal); return;
+    }
+    if(campaignDikerjakan===id){ campaignDikerjakan=null; gambarTombolSamping(); }
+    await muatCampaign(); gambarProgramSapa();
+    const berhasil="Campaign \""+nama+"\" berhasil dihapus permanen dan sudah tidak tampil di website.";
+    pesan("panelPesan",berhasil); alert(berhasil);
+  } finally{ selesaiAksi("hapus-campaign-"+id); }
 }
 function resetFormCampaign(tanpaTanya){
   if(!tanpaTanya && document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
