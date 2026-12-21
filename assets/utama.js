@@ -2853,6 +2853,34 @@ async function sisipFotoPengajuan(){
   }catch(e){ status.textContent="Foto tidak bisa diproses. Coba foto lain."; }
   document.getElementById("pjFotoSisipFile").value="";
 }
+async function imporWordPengajuan(){
+  const input=document.getElementById("pjWordFile");
+  const status=document.getElementById("pjWordStatus");
+  const kabari=(teks,jenis)=>{
+    status.textContent=teks;
+    status.style.color=jenis==="berhasil"?"#137a43":jenis==="gagal"?"#c0392b":jenis==="belum"?"#9a6a00":"var(--biru-gelap)";
+  };
+  try{
+    if(!window.SAPAImporWord) throw new Error("Fitur Impor Word belum termuat. Muat ulang halaman ini, lalu coba lagi.");
+    await window.SAPAImporWord.impor({
+      file:input.files[0],
+      editor:document.getElementById("pjCerita"),
+      esc:escHTML,
+      status:kabari,
+      cekIzin:async()=>{
+        const {data}=await klienPublik().auth.getSession();
+        if(!data.session) throw new Error("Masuk akun dulu untuk mengimpor Word, karena foto di dalam dokumen perlu diunggah ke akunmu.");
+      },
+      unggahFoto:async(blob)=>{
+        const nama="cerita-word/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+        const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
+        if(error) throw new Error("penyimpanan foto menolak unggahan");
+        return klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
+      }
+    });
+  }catch(e){ kabari(e.pesanPengguna||e.message||"Impor Word gagal. Cerita lama tidak berubah, coba lagi.","gagal"); }
+  input.value="";
+}
 function pratinjauSampulPengajuan(){
   const berkas=document.getElementById("pjSampulFile").files[0];
   const gambar=document.getElementById("pjSampulPratinjau");

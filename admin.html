@@ -261,10 +261,12 @@
           <button type="button" class="btn btn-kecil" style="font-size:16px;font-weight:800" onmousedown="event.preventDefault()" onclick="ukuranCeritaAdmin('judul')" title="Ukuran judul">Judul</button>
           <button type="button" class="btn btn-kecil" onclick="sisipLinkCerita()" title="Link">Link</button>
           <label class="btn btn-kecil" style="cursor:pointer;margin:0">Sisipkan Foto<input id="cFotoSisipFile" type="file" accept="image/*" class="sembunyi" onchange="sisipFotoCerita()"></label>
+          <label class="btn btn-kecil" style="cursor:pointer;margin:0;background:#0a5a84" title="Unggah berkas Word .docx, cerita dan fotonya masuk rapi ke editor">Impor Word<input id="cWordFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sembunyi" onchange="imporWordCerita()"></label>
           <span id="cFotoSisipStatus" style="align-self:center;font-size:13px;color:#5a7182"></span>
+          <span id="cWordStatus" role="status" aria-live="polite" style="flex-basis:100%;font-size:13.5px;font-weight:600"></span>
         </div>
         <div id="cCerita" contenteditable="true" style="text-align:justify;text-justify:inter-word;min-height:480px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:16px;line-height:1.6;overflow-y:auto"></div>
-        <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata atau paragraf, pilihan fitur muncul melayang dekat bloknya; atau klik B untuk tebal, I untuk miring, Ukuran huruf Kecil/Normal/Besar/Judul, Link untuk tautan. Foto disisipkan di posisi kursor terakhir, maks 20 foto, otomatis maks 1 MB — foto langsung terlihat di sini.</small>
+        <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata atau paragraf, pilihan fitur muncul melayang dekat bloknya; atau klik B untuk tebal, I untuk miring, Ukuran huruf Kecil/Normal/Besar/Judul, Link untuk tautan. Foto disisipkan di posisi kursor terakhir, maks 20 foto, otomatis maks 1 MB — foto langsung terlihat di sini. Atau tekan <b>Impor Word</b> untuk mengunggah berkas Word (.docx, maks 25 MB): paragraf, judul, poin, tautan, dan foto di dalamnya masuk rapi dan tetap bisa diedit.</small>
         <h4 style="margin:18px 0 4px;color:#0a5a84">Khusus Admin</h4>
         <div class="grid2">
           <div><label>Penggalang dana (tampil publik, mengikuti data di atas)</label><input id="cPenggalang" value="SAPA Tasikmalaya" oninput="sesuaikanTidakTerbatasAdmin()"></div>
@@ -673,7 +675,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=562"></script>
+<script src="assets/impor-word.js?v=563"></script>
+<script src="assets/admin.js?v=563"></script>
 <script src="assets/admin-dana.js?v=556"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>

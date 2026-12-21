@@ -1293,6 +1293,32 @@ async function sisipFotoCerita(){
   }catch(e){ status.textContent=e.message; }
   document.getElementById("cFotoSisipFile").value="";
 }
+async function imporWordCerita(){
+  const input=document.getElementById("cWordFile");
+  const status=document.getElementById("cWordStatus");
+  const kabari=(teks,jenis)=>{
+    status.textContent=teks;
+    status.style.color=jenis==="berhasil"?"#137a43":jenis==="gagal"?"#c0392b":jenis==="belum"?"#9a6a00":"#0a5a84";
+  };
+  try{
+    if(!wajibJobdesk(["campaign","sapa"],"mengimpor cerita dari Word")){ input.value=""; return; }
+    if(!window.SAPAImporWord) throw new Error("Fitur Impor Word belum termuat. Muat ulang halaman ini, lalu coba lagi.");
+    await window.SAPAImporWord.impor({
+      file:input.files[0],
+      editor:document.getElementById("cCerita"),
+      esc,
+      status:kabari,
+      unggahFoto:async(blob)=>{
+        if(!bolehTulis("campaign","sapa")) throw new Error("Jobdesk akunmu tidak boleh mengunggah foto cerita.");
+        const nama="cerita-word/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+        const {error}=await sb.storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
+        if(error) throw new Error("penyimpanan foto menolak unggahan");
+        return sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
+      }
+    });
+  }catch(e){ kabari(e.pesanPengguna||e.message||"Impor Word gagal. Cerita lama tidak berubah, coba lagi.","gagal"); }
+  input.value="";
+}
 function ceritaKeTeks(){
   const N=String.fromCharCode(10);
   const ed=document.getElementById("cCerita");
