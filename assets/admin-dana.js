@@ -1,4 +1,53 @@
 const REKENING_MANUAL_ADMIN={bank:"BRI",nomor:"010001002052560",nama:"SAHABAT AMAL PEDULI SESAMA TASIKMALAYA"};
+/* Alasan gagal donasi manual dalam bahasa Indonesia yang jelas.
+   Pesan asli server yang memang berbahasa Indonesia diteruskan
+   maknanya; error teknis (mis. trigger notifikasi) diterjemahkan
+   jadi keterangan jujur bahwa ini gangguan sistem, bukan salah
+   isian, lengkap dengan langkah berikutnya. */
+function alasanGagalDonasiManual(error,namaRpc,aksi){
+  const kerja=aksi||"disimpan";
+  if(rpcAdminBelumTerpasang(error,namaRpc))
+    return "Donasi manual belum bisa "+kerja+" karena pencatatan donasi manual belum aktif di server. Donasi belum tersimpan; hubungi pengelola website untuk mengaktifkannya.";
+  const pesan=String((error&&error.message)||"");
+  const kode=String((error&&error.code)||"");
+  const dikenal=[
+    ["Hanya admin keuangan/pusat yang boleh mencatat",
+     "akun yang sedang masuk belum berhak mencatat donasi manual. Minta Founder sampai Pengawas memberi jobdesk keuangan/pusat, lalu coba lagi."],
+    ["Hanya admin keuangan/pusat yang boleh memutuskan",
+     "akun yang sedang masuk belum berhak memutuskan donasi manual. Minta Founder sampai Pengawas memberi jobdesk keuangan/pusat, lalu coba lagi."],
+    ["Donasi manual hanya boleh diubah Founder sampai Pengawas",
+     "donasi manual hanya boleh diubah Founder sampai Pengawas."],
+    ["Campaign tidak ditemukan",
+     "campaign yang dipilih tidak ditemukan di server. Muat ulang halaman, pilih lagi campaign-nya, lalu simpan lagi."],
+    ["Galang dana tidak ditemukan",
+     "galang dana yang dipilih tidak ditemukan di server. Muat ulang halaman, pilih lagi, lalu simpan lagi."],
+    ["Nama donatur tampil wajib diisi",
+     "nama donatur tampil belum diisi. Isi dulu, misalnya Hamba Allah."],
+    ["Nominal donasi harus lebih dari Rp0",
+     "nominal donasi harus lebih dari Rp0. Perbaiki nominalnya, lalu simpan lagi."],
+    ["Tanggal donasi diterima tidak boleh kosong atau melebihi hari ini",
+     "tanggal donasi diterima tidak boleh kosong atau melebihi hari ini. Periksa tanggalnya, lalu simpan lagi."],
+    ["Metode donasi manual tidak dikenal",
+     "metode donasi manual belum dikenal server. Pilih metode lain, lalu simpan lagi."],
+    ["Bukti donasi manual tidak sah",
+     "berkas bukti belum sah. Pilih ulang foto/PDF buktinya, lalu simpan lagi."],
+    ["Donasi manual tidak ditemukan",
+     "donasi manual yang diubah tidak ditemukan, mungkin sudah dihapus. Muat ulang daftar donasi."],
+    ["Donasi manual sukses tidak ditemukan",
+     "donasi manual sukses yang diubah tidak ditemukan. Muat ulang daftar donasi."],
+    ["Donasi manual menunggu persetujuan tidak ditemukan",
+     "donasi manual ini sudah diputuskan atau tidak ditemukan. Daftar dimuat ulang."],
+    ["Penolakan wajib disertai alasan",
+     "penolakan wajib disertai alasan. Isi alasannya, lalu tolak lagi."]];
+  for(const [cari,alasan] of dikenal)
+    if(pesan.includes(cari))
+      return "Donasi manual gagal "+kerja+": "+alasan+" Isian tetap utuh dan donasi belum tercatat.";
+  if(/jwt|token|session|not authorized|permission denied|42501|401|403/i.test(pesan+" "+kode))
+    return "Donasi manual gagal "+kerja+": sesi masuk sudah berakhir atau akun ini belum berhak. Keluar lalu masuk lagi dengan akun admin keuangan/pusat, kemudian simpan lagi. Isian tetap utuh dan donasi belum tercatat.";
+  if(/fetch|network|failed to fetch|load failed|timeout/i.test(pesan))
+    return "Donasi manual gagal "+kerja+": koneksi ke server terputus. Periksa internet, lalu periksa daftar Donasi Masuk dulu untuk memastikan donasi ini belum tercatat, baru simpan lagi agar tidak dobel. Isian tetap utuh.";
+  return "Donasi manual gagal "+kerja+" karena gangguan di server"+(kode?" (kode "+kode+")":"")+", bukan karena isian. Isian tetap utuh dan donasi belum tercatat. Coba simpan sekali lagi; bila tetap gagal, hubungi pengelola website dan sebutkan jam kejadiannya"+(kode?" serta kode "+kode:"")+".";
+}
 async function salinRekeningManualAdmin(){
   const status=document.getElementById("dmRekeningStatus");
   try{
@@ -90,7 +139,7 @@ async function putuskanDonasiManual(id,setujui){
   if(!mulaiAksi("putuskanDonasi-"+id)){ alert("Donasi ini sedang diputuskan. Tunggu sampai selesai."); return; }
   try{
     const {error}=await sb.rpc("donasi_manual_putuskan",{p_id:id,p_setujui:setujui,p_alasan:alasan});
-    if(error){ alert(rpcAdminBelumTerpasang(error,"donasi_manual_putuskan")?"Persetujuan donasi manual belum aktif di server. Keputusan belum tersimpan.":"Keputusan gagal disimpan. Muat ulang lalu coba lagi."); return; }
+    if(error){ alert(alasanGagalDonasiManual(error,"donasi_manual_putuskan","diputuskan")); return; }
     alert(setujui?"Donasi manual disetujui, tampil publik, dan terkumpul campaign sudah bertambah.":"Donasi manual ditolak dengan alasan: "+alasan);
     await muatDonasi(); await muatCampaign();
   } finally{ selesaiAksi("putuskanDonasi-"+id); }
@@ -199,10 +248,9 @@ async function catatDonasiManual(){
       p_campaign_id:campaignId,p_nama_tampil:nama,p_email:email||null,
       p_jumlah:nominal,p_tanggal:tanggal,p_metode:metode,
       p_bukti:bukti,p_pesan:pesanDonatur||null});
-    if(error) throw new Error(rpcAdminBelumTerpasang(error,namaRpc)
-      ? "Pencatatan donasi manual belum aktif di server. Donasi belum tersimpan; hubungi pengelola website untuk mengaktifkannya."
-      : "Donasi manual gagal disimpan. Periksa isian lalu coba lagi.");
+    if(error) throw new Error(alasanGagalDonasiManual(error,namaRpc,editId?"diubah":"disimpan"));
     hasil.innerHTML='<div class="pesan ok">'+(editId?"Donasi manual berhasil diubah.":"Donasi manual berhasil dicatat dan tampil di daftar dengan tanda Manual.")+'</div>';
+    hasil.scrollIntoView({behavior:"smooth",block:"nearest"});
     document.getElementById("dmEditId").value="";
     document.getElementById("dmJudulForm").textContent="Catat Donasi Manual";
     document.getElementById("btnCatatDonasiManual").textContent="Simpan Donasi Manual";
@@ -210,7 +258,7 @@ async function catatDonasiManual(){
     document.getElementById("dmBukti").value="";
     document.getElementById("dmCampaignTerpilih").textContent="Belum memilih campaign.";
     await muatDonasi(); await muatCampaign();
-  }catch(e){ hasil.innerHTML='<div class="pesan err">'+esc(e.message)+'</div>'; }
+  }catch(e){ hasil.innerHTML='<div class="pesan err">'+esc(e.message)+'</div>'; hasil.scrollIntoView({behavior:"smooth",block:"nearest"}); }
   finally{ tombol.disabled=false; selesaiAksi("donasiManual"); }
 }
 async function cekStatusDonasi(id){
