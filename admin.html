@@ -58,6 +58,7 @@
     <button id="kelompokKerja" onclick="pindahKelompok('kerja')" style="background:#fff;color:#0a5a84;border:0;padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pekerjaan Campaign</button>
     <button id="kelompokSapa" onclick="pindahKelompok('sapa')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Program SAPA Sesama</button>
     <button id="kelompokKeuangan" onclick="pindahKelompok('keuangan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Keuangan</button>
+    <button id="kelompokPengguna" onclick="pindahKelompok('pengguna')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengguna Terdaftar</button>
     <button id="kelompokTampilan" onclick="pindahKelompok('tampilan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengaturan Tampilan Website</button>
   </span>
   <span style="display:flex;gap:8px;margin-left:auto">
@@ -81,7 +82,6 @@
   <section id="layarPanel" class="sembunyi">
     <nav id="navKerja">
       <button data-tab="dashboard" onclick="pindahTab('dashboard');muatDashboardAdmin()">Dashboard</button>
-      <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda Campaign</button>
       <button data-tab="campaign" onclick="pindahTab('campaign')">Pengajuan &amp; Perubahan Program</button>
       <button data-tab="laporan" onclick="pindahTab('laporan')">Formulir Kabar Terbaru</button>
@@ -100,6 +100,9 @@
       <button id="keuangan-pencairan" data-tab="pencairan" onclick="bukaKeuangan('pencairan')">Pencairan</button>
       <button id="keuangan-laporan" data-tab="pencairan" onclick="bukaKeuangan('laporan')">Laporan Keuangan</button>
       <button id="keuangan-kwitansi" data-tab="pencairan" onclick="bukaKeuangan('kwitansi')">Kwitansi</button>
+    </nav>
+    <nav id="navPengguna" class="sembunyi">
+      <button data-tab="pengguna" class="aktif" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
     </nav>
     <nav id="navTampilan" class="sembunyi">
       <button data-tab="banner-utama" onclick="pindahTab('banner-utama')">Banner Utama</button>
@@ -669,7 +672,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=557"></script>
+<script src="assets/admin.js?v=558"></script>
 <script src="assets/admin-dana.js?v=556"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>
