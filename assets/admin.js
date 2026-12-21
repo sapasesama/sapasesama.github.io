@@ -1771,6 +1771,10 @@ async function simpanCampaign(){
   sesuaikanTidakTerbatasAdmin();
   if(!programSapaSesamaAdmin()&&document.getElementById("cBerakhir").value>batasBerakhirPublikAdmin())
     return pesan("pesanSimpanCampaign","Tanggal berakhir penggalang publik maksimal 1 tahun. Perbaiki tanggalnya, lalu terbitkan lagi.",false);
+  /* Tanggal kosong tanpa centang Tidak terbatas tidak boleh diam-diam
+     menjadi +90 hari: berhenti di sini dengan keterangan di bawah tombol. */
+  if(!(programSapaSesamaAdmin()&&document.getElementById("cTidakTerbatas").checked)&&!document.getElementById("cBerakhir").value)
+    return pesan("pesanSimpanCampaign",programSapaSesamaAdmin()?"Campaign belum diterbitkan: tanggal berakhir masih kosong. Centang “Tidak terbatas” untuk program SAPA Sesama tanpa batas waktu, atau isi tanggal berakhirnya, lalu klik Terbitkan lagi.":"Campaign belum diterbitkan: tanggal berakhir masih kosong. Isi tanggal berakhirnya (penggalang publik maksimal 1 tahun), lalu klik Terbitkan lagi. Pilihan “Tidak terbatas” hanya untuk program SAPA Sesama.",false);
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   if(!mulaiAksi("simpanCampaign")){ alert("Campaign sedang disimpan. Tunggu sampai selesai."); return; }
   try{
@@ -1787,8 +1791,8 @@ async function simpanCampaign(){
       kategori: document.getElementById("cKategori").value,
       penggalang: document.getElementById("cPenggalang").value.trim() || "SAPA Tasikmalaya",
       target: (()=>{ const r=rincianDariEditor(); const dasar=r.filter(x=>x[0]!==POS_YAYASAN&&x[0]!==POS_PLATFORM&&x[0]!==POS_IKLAN).reduce((a,x)=>a+x[1],0); return dasar>0?r.reduce((a,x)=>a+x[1],0):Number(document.getElementById("cTarget").value||0); })(),
-      sisa_hari: (programSapaSesamaAdmin()&&document.getElementById("cTidakTerbatas").checked)?null:Math.max(0,Math.round((new Date((document.getElementById("cBerakhir").value||new Date(Date.now()+90*86400000).toISOString().slice(0,10))+"T00:00:00")-new Date(new Date().toDateString()))/86400000)),
-      tanggal_berakhir: (programSapaSesamaAdmin()&&document.getElementById("cTidakTerbatas").checked)?null:(document.getElementById("cBerakhir").value||new Date(Date.now()+90*86400000).toISOString().slice(0,10)),
+      sisa_hari: (programSapaSesamaAdmin()&&document.getElementById("cTidakTerbatas").checked)?null:Math.max(0,Math.round((new Date(document.getElementById("cBerakhir").value+"T00:00:00")-new Date(new Date().toDateString()))/86400000)),
+      tanggal_berakhir: (programSapaSesamaAdmin()&&document.getElementById("cTidakTerbatas").checked)?null:document.getElementById("cBerakhir").value,
       status: document.getElementById("cStatus").value,
       prioritas: document.getElementById("cPrioritas").value === "true",
       terverifikasi: document.getElementById("cTerverifikasi").value === "optimasi", tingkat_verifikasi: document.getElementById("cTerverifikasi").value,
@@ -1971,6 +1975,17 @@ function ubahCampaign(id){
   ikutiNamaPenggalang();
   document.getElementById("cNikPenggalang").value = c.nik_penggalang || "";
   document.getElementById("cAlamatPenggalang").value = c.alamat_penggalang || "";
+  /* ikutiNamaPenggalang() di atas dapat menimpa cPenggalang sesudah
+     sesuaikanTidakTerbatasAdmin() terakhir, dan sesuaikan* di tengah dapat
+     menimpa cPenggalang/melepas centang karena nilai lama formulir sebelum
+     nama lembaga/penggalang campaign ini dimuat. Bila keduanya kosong,
+     pulihkan penggalang tampil dari data campaign; tetapkan ulang centang
+     dari data campaign, lalu sesuaikan enabled/disabled dengan penggalang akhir. */
+  if(!document.getElementById("cNamaLembaga").value.trim()&&!document.getElementById("cNamaPenggalang").value.trim())
+    document.getElementById("cPenggalang").value=c.penggalang||"";
+  document.getElementById("cTidakTerbatas").checked=!c.tanggal_berakhir;
+  if(c.tanggal_berakhir) document.getElementById("cBerakhir").value=c.tanggal_berakhir;
+  sesuaikanTidakTerbatasAdmin();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function bukaKanalAdmin(){
