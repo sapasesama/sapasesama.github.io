@@ -533,6 +533,7 @@ function renderCerita(teks){
     t=t.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
   }
   t=t.replace(/<span\b[^>]*data-jeda-paragraf[^>]*>\s*<\/span>/gi,"\n\n");
+  t=t.replace(/\[\[foto:\s*\]\]/g,""); /* penanda foto kosong tidak tampil */
   t=t.replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g,"\n\n[[foto:$1]]\n\n");
   t=t.replace(/<img[^>]*\ssrc=["']([^"']+)["'][^>]*>/gi,"\n\n[[foto:$1]]\n\n");
   t=t.replace(/<a[^>]*\shref=["'](https?:[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,function(m,url,isi){

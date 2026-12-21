@@ -46,32 +46,241 @@ function gayaUkuranCerita(ukuran){
     besar:"font-size:20px;line-height:1.55",
     judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:#0a5a84;margin:8px 0"}[ukuran]||"";
 }
+/* Tempelan Word/Google Docs/dokumen lain dibangun ulang menjadi format
+   baku cerita saja: paragraf, tebal, miring, judul, tautan, dan foto.
+   Gaya sumber dibaca untuk menentukan tebal/miring/ukuran yang sebenarnya
+   (mis. pembungkus <b style="font-weight:normal"> dari Google Docs dan
+   <span style="font-weight:700"> di dalamnya), lalu semua gaya, kelas,
+   font, warna, dan jarak dari sumber dibuang. Penanda tersimpan
+   [[foto:url]], [[ukuran:...]], **tebal**, dan *miring* juga dibuka
+   menjadi tampilan editor; [[foto:]] kosong dibuang, tidak ditampilkan. */
 function bersihkanHtmlCerita(html){
-  const doc=new DOMParser().parseFromString(String(html||"")
-    .replace(/(<br\s*\/?>\s*){2,}/gi,'<span data-jeda-paragraf style="display:block;height:8px"></span>')
-    .replace(/\[\[ukuran:(kecil|normal|besar|judul)\]\]/g,(m,u)=>'<span data-ukuran="'+u+'">')
-    .replace(/\[\[\/ukuran\]\]/g,"</span>"),"text/html");
-  doc.querySelectorAll("script,iframe,object,embed,form,link,meta,style,base").forEach(el=>el.remove());
-  doc.querySelectorAll("*").forEach(el=>{
-    /* Ukuran huruf hanya empat ukuran baku; gaya bebas selain foto
-       dibuang, gaya ukuran ditulis ulang dari daftar baku. */
-    let ukuran="";
-    if(el.tagName==="SPAN"){
-      const dariData=String(el.getAttribute("data-ukuran")||"").toLowerCase();
-      const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|14|15|16|18|20|22|24)px/i);
-      ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","14":"kecil","15":"normal","16":"normal","18":"besar","20":"besar","22":"judul","24":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
-    }
-    [...el.attributes].forEach(a=>{
-      const nama=a.name.toLowerCase();
-      if(nama.startsWith("on")||nama==="srcdoc"||nama==="formaction") el.removeAttribute(a.name);
-      else if((nama==="href"||nama==="src")&&!/^(https?:\/\/|assets\/|data:image\/|#|mailto:)/i.test(a.value.trim())) el.removeAttribute(a.name);
-      else if(nama==="style"&&el.tagName!=="IMG") el.removeAttribute(a.name);
-      else if(nama==="data-ukuran"&&!ukuran) el.removeAttribute(a.name);
+  const mentah=String(html||"")
+    .replace(/<!--\[if[\s\S]*?<!\[endif\]-->/gi,"")
+    .replace(/<xml[\s\S]*?<\/xml>/gi,"")
+    .replace(/<\/?o:p[^>]*>/gi,"");
+  const doc=new DOMParser().parseFromString(mentah,"text/html");
+  const blok=[]; let kini=null; const tumpukUkuran=[];
+  const urlFotoAman=u=>{
+    u=String(u||"").trim();
+    return /^(https?:\/\/|assets\/|\/(?!\/)|data:image\/)/i.test(u)?u:"";
+  };
+  function rapikan(b){
+    if(!b||b.jenis==="foto") return b;
+    const runs=[];
+    b.runs.forEach(r=>{
+      if(r.br){ if(runs.length&&!runs[runs.length-1].br) runs.push({br:true}); return; }
+      const teks=String(r.teks||"").replace(/[\s\u00a0]+/g," ");
+      if(!teks) return;
+      const akhir=runs[runs.length-1];
+      if(akhir&&!akhir.br&&akhir.bold===r.bold&&akhir.italic===r.italic&&
+         akhir.ukuran===r.ukuran&&akhir.href===r.href) akhir.teks+=teks;
+      else runs.push({teks,bold:!!r.bold,italic:!!r.italic,ukuran:r.ukuran||"",href:r.href||""});
     });
-    if(ukuran){ el.setAttribute("data-ukuran",ukuran); el.setAttribute("style",gayaUkuranCerita(ukuran)); }
-    if(el.tagName==="SPAN"&&el.hasAttribute("data-jeda-paragraf")) el.setAttribute("style","display:block;height:8px");
+    while(runs.length&&(runs[0].br||!runs[0].teks.trim())) runs.shift();
+    while(runs.length&&(runs[runs.length-1].br||!runs[runs.length-1].teks.trim())) runs.pop();
+    if(runs.length&&!runs[0].br) runs[0].teks=runs[0].teks.replace(/^ +/,"");
+    if(runs.length&&!runs[runs.length-1].br)
+      runs[runs.length-1].teks=runs[runs.length-1].teks.replace(/ +$/,"");
+    const isi=runs.filter(r=>!r.br).map(r=>r.teks).join("").trim();
+    if(!isi) return null;
+    b.runs=runs;
+    /* Paragraf pendek yang seluruhnya tebal dan berbentuk judul
+       (huruf besar semua / diakhiri tanda tanya) menjadi Judul kecil,
+       seperti "KE MANA DONASI AKAN MENGALIR?" dari naskah Word. */
+    if(b.jenis==="p"&&isi.length<=90&&runs.every(r=>r.br||r.bold||!r.teks.trim())){
+      const huruf=isi.replace(/[^A-Za-zÀ-ÿ]/g,"");
+      const besar=huruf.length>=4&&huruf===huruf.toUpperCase();
+      if(besar||/\?$/.test(isi)){ b.jenis="h3"; b.runs.forEach(r=>{ if(!r.br) r.bold=false; }); }
+    }
+    return b;
+  }
+  function tutup(){
+    if(!kini) return;
+    const b=rapikan(kini); kini=null;
+    if(b) blok.push(b);
+  }
+  function buka(jenis){ tutup(); kini={jenis:jenis||"p",runs:[]}; }
+  function pastikan(){ if(!kini) kini={jenis:"p",runs:[]}; }
+  function tambahFoto(src,alt){
+    const u=urlFotoAman(src); if(!u) return;
+    tutup(); blok.push({jenis:"foto",src:u,alt:String(alt||"").trim()});
+  }
+  function tambahSegmen(teks,ctx){
+    /* Baris kosong memisah paragraf; baris ##, >, - menjadi judul,
+       kutipan, dan poin. Baris tunggal lain dipertahankan sebagai
+       pindah baris (nanti disambung bila jelas sambungan kalimat). */
+    String(teks).split(/\r?\n[ \t]*(?:\r?\n[ \t]*)+/).forEach((bagian,idx)=>{
+      if(idx>0) buka("p");
+      bagian.split(/\r?\n/).forEach((baris,j)=>{
+        if(j>0){
+          const penanda=baris.match(/^[ \t]*(##|>|-)[ \t]+/);
+          if(penanda){ buka(penanda[1]==="##"?"h3":penanda[1]===">"?"blockquote":"li"); baris=baris.slice(penanda[0].length); }
+          else if(kini&&["h3","blockquote","li"].includes(kini.jenis)) buka("p");
+          else { pastikan(); kini.runs.push({br:true}); }
+        }else{
+          const penanda=baris.match(/^[ \t]*(##|>|-)[ \t]+/);
+          if(penanda&&(!kini||!kini.runs.length)){
+            buka(penanda[1]==="##"?"h3":penanda[1]===">"?"blockquote":"li");
+            baris=baris.slice(penanda[0].length);
+          }
+        }
+        if(!baris) return;
+        pastikan();
+        kini.runs.push({teks:baris,bold:!!ctx.bold,italic:!!ctx.italic,
+          ukuran:ctx.ukuran||"",href:ctx.href||""});
+      });
+    });
+  }
+  function tambahTeks(teks,ctx){
+    const pola=/\[\[foto:([^\]]*)\]\]|!\[([^\]]*)\]\((https?:[^)\s]+)\)|\[([^\]]+)\]\((https?:[^)]+)\)|\[\[ukuran:(kecil|normal|besar|judul)\]\]|\[\[\/ukuran\]\]|\*\*([^*]+)\*\*|\*([^*\n]+)\*/g;
+    let akhir=0,cocok;
+    const konteks=()=>({...ctx,ukuran:tumpukUkuran.length?tumpukUkuran[tumpukUkuran.length-1]:(ctx.ukuran||"")});
+    while((cocok=pola.exec(teks))){
+      if(cocok.index>akhir) tambahSegmen(teks.slice(akhir,cocok.index),konteks());
+      if(cocok[1]!==undefined) tambahFoto(cocok[1].trim(),"Dokumentasi galang dana");
+      else if(cocok[3]) tambahFoto(cocok[3],cocok[2]);
+      else if(cocok[5]) tambahSegmen(cocok[4],{...konteks(),href:cocok[5].trim()});
+      else if(cocok[6]) tumpukUkuran.push(cocok[6]);
+      else if(cocok[0]==="[[/ukuran]]") tumpukUkuran.pop();
+      else if(cocok[7]!==undefined) tambahSegmen(cocok[7],{...konteks(),bold:true});
+      else if(cocok[8]!==undefined) tambahSegmen(cocok[8],{...konteks(),italic:true});
+      akhir=pola.lastIndex;
+    }
+    if(akhir<teks.length) tambahSegmen(teks.slice(akhir),konteks());
+  }
+  function gayaPeta(el){
+    const peta={};
+    String(el.getAttribute&&el.getAttribute("style")||"").split(";").forEach(s=>{
+      const i=s.indexOf(":"); if(i<1) return;
+      peta[s.slice(0,i).trim().toLowerCase()]=s.slice(i+1).trim().toLowerCase().replace(/!important$/,"").trim();
+    });
+    return peta;
+  }
+  function ukuranDariGaya(nilai){
+    const m=String(nilai||"").match(/^([\d.]+)\s*(px|pt|em|rem|%)?$/);
+    if(!m) return "";
+    let n=parseFloat(m[1]); const satuan=m[2]||"px";
+    if(satuan==="pt") n=n*4/3; else if(satuan==="em"||satuan==="rem") n=n*16;
+    else if(satuan==="%") n=n*16/100;
+    if(n<=14) return "kecil";
+    if(n<=17) return "";
+    if(n<=22) return "besar";
+    return "judul";
+  }
+  function konteksEl(el,ctx){
+    const gaya=gayaPeta(el), tag=el.tagName.toLowerCase(), k={...ctx};
+    if(gaya["font-weight"]){
+      const w=gaya["font-weight"];
+      k.bold=/^(bold|bolder)$/.test(w)||(parseInt(w,10)>=600);
+    }else if(tag==="b"||tag==="strong") k.bold=true;
+    if(gaya["font-style"]) k.italic=/^(italic|oblique)/.test(gaya["font-style"]);
+    else if(tag==="i"||tag==="em") k.italic=true;
+    const dariData=String(el.getAttribute&&el.getAttribute("data-ukuran")||"").toLowerCase();
+    if(gayaUkuranCerita(dariData)) k.ukuran=dariData;
+    else if(gaya["font-size"]) k.ukuran=ukuranDariGaya(gaya["font-size"]);
+    else if(tag==="small") k.ukuran="kecil";
+    else if(tag==="big") k.ukuran="besar";
+    if(tag==="a"){
+      const href=String(el.getAttribute("href")||"").trim();
+      k.href=/^(https?:\/\/|mailto:)/i.test(href)?href:"";
+    }
+    return k;
+  }
+  const lewati=new Set(["script","style","head","meta","link","title","noscript",
+    "iframe","object","embed","form","button","input","select","textarea",
+    "svg","canvas","video","audio","source","track"]);
+  function jalan(node,ctx){
+    if(node.nodeType===3){ tambahTeks(node.textContent,ctx); return; }
+    if(node.nodeType!==1) return;
+    const tag=node.tagName.toLowerCase();
+    if(lewati.has(tag)) return;
+    if(tag==="img"){ tambahFoto(node.getAttribute("src"),node.getAttribute("alt")); return; }
+    if(tag==="br"){ pastikan(); kini.runs.push({br:true}); return; }
+    if(tag==="hr"){ tutup(); return; }
+    if(node.hasAttribute&&node.hasAttribute("data-jeda-paragraf")){ tutup(); return; }
+    const k=konteksEl(node,ctx);
+    const kelas=String(node.getAttribute&&node.getAttribute("class")||"");
+    const gaya=gayaPeta(node);
+    const tingkatJudul=
+      /^h[1-6]$/.test(tag)?Number(tag[1]):
+      /(?:^|[\s_-])(?:mso)?title(?:[\s_-]|$)/i.test(kelas)?1:
+      (kelas.match(/(?:mso)?heading[\s_-]*([1-6])/i)||[])[1]?
+        Number(kelas.match(/(?:mso)?heading[\s_-]*([1-6])/i)[1]):
+      gaya["mso-outline-level"]?Number(gaya["mso-outline-level"]):0;
+    const anak=()=>{ [...node.childNodes].forEach(c=>jalan(c,k)); };
+    if(tingkatJudul===1){ buka("judul"); k.bold=true; k.ukuran="judul"; anak(); tutup(); return; }
+    if(tingkatJudul>=2){ buka("h3"); anak(); tutup(); return; }
+    if(tag==="blockquote"){ buka("blockquote"); anak(); tutup(); return; }
+    if(tag==="li"){ buka("li"); anak(); tutup(); return; }
+    if(tag==="ul"||tag==="ol"){ tutup(); anak(); tutup(); return; }
+    if(["p","div","section","article","header","footer","main","figure",
+        "figcaption","table","thead","tbody","tfoot","tr","td","th","pre",
+        "address","fieldset","details","summary"].includes(tag)){
+      buka("p"); anak(); tutup(); return;
+    }
+    anak();
+  }
+  [...doc.body.childNodes].forEach(n=>jalan(n,{bold:false,italic:false,ukuran:"",href:""}));
+  tutup();
+  /* Sambung baris/paragraf yang jelas terpotong di tengah kalimat
+     (tidak diakhiri tanda akhir kalimat dan lanjutannya huruf kecil),
+     supaya tempelan naskah berbaris keras tidak berubah total. */
+  const hasil=[];
+  blok.forEach(b=>{
+    const sebelum=hasil[hasil.length-1];
+    if(b.jenis==="p"&&sebelum&&sebelum.jenis==="p"){
+      const teksSebelum=sebelum.runs.filter(r=>!r.br).map(r=>r.teks).join("").trim();
+      const teksKini=b.runs.filter(r=>!r.br).map(r=>r.teks).join("").trim();
+      if(teksSebelum&&teksKini&&!/[.!?:;…"”')\]]$/.test(teksSebelum)&&/^[a-zà-ÿ]/.test(teksKini)){
+        sebelum.runs.push({teks:" ",bold:false,italic:false,ukuran:"",href:""},...b.runs);
+        const rapi=rapikan(sebelum); if(rapi) hasil[hasil.length-1]=rapi;
+        return;
+      }
+    }
+    if(b.jenis==="p"){
+      b.runs=b.runs.map((r,i,arr)=>{
+        if(!r.br) return r;
+        const teksSebelum=arr.slice(0,i).filter(x=>!x.br).map(x=>x.teks).join("").trim();
+        const teksSesudah=arr.slice(i+1).filter(x=>!x.br).map(x=>x.teks).join("").trim();
+        return teksSebelum&&teksSesudah&&!/[.!?:;…"”')\]]$/.test(teksSebelum)&&
+          /^[a-zà-ÿ]/.test(teksSesudah)
+          ? {teks:" ",bold:false,italic:false,ukuran:"",href:""} : r;
+      });
+      const rapi=rapikan(b); if(rapi) hasil.push(rapi); return;
+    }
+    hasil.push(b);
   });
-  return doc.body.innerHTML;
+  function renderRuns(runs){
+    return runs.map(r=>{
+      if(r.br) return "<br>";
+      let s=esc(r.teks);
+      if(r.italic) s="<i>"+s+"</i>";
+      if(r.bold) s="<b>"+s+"</b>";
+      if(r.ukuran&&gayaUkuranCerita(r.ukuran))
+        s='<span data-ukuran="'+r.ukuran+'" style="'+gayaUkuranCerita(r.ukuran)+'">'+s+"</span>";
+      if(r.href) s='<a href="'+esc(r.href)+'" target="_blank" rel="noopener noreferrer">'+s+"</a>";
+      return s;
+    }).join("");
+  }
+  let keluar="";
+  for(let i=0;i<hasil.length;i++){
+    const b=hasil[i];
+    if(b.jenis==="foto"){
+      keluar+='<img src="'+esc(b.src)+'" alt="'+esc(b.alt||"Dokumentasi galang dana")+
+        '" style="max-width:100%;border-radius:12px;margin:8px auto;display:block">';
+    }else if(b.jenis==="li"){
+      const butir=[];
+      while(i<hasil.length&&hasil[i].jenis==="li"){ butir.push("<li>"+renderRuns(hasil[i].runs)+"</li>"); i++; }
+      i--; keluar+="<ul>"+butir.join("")+"</ul>";
+    }else if(b.jenis==="judul"){
+      keluar+='<p><span data-ukuran="judul" style="'+gayaUkuranCerita("judul")+'">'+
+        renderRuns(b.runs.map(r=>r.br?r:{...r,ukuran:"",bold:false}))+"</span></p>";
+    }else if(b.jenis==="h3") keluar+="<h3>"+renderRuns(b.runs)+"</h3>";
+    else if(b.jenis==="blockquote") keluar+="<blockquote>"+renderRuns(b.runs)+"</blockquote>";
+    else keluar+="<p>"+renderRuns(b.runs)+"</p>";
+  }
+  return keluar;
 }
 function pesan(el, teks, ok=true){ const wadah=document.getElementById(el); if(wadah){ wadah.innerHTML = teks ? `<div class="pesan ${ok?'ok':'err'}">${esc(teks)}</div>` : "";
   /* Pemberitahuan simpan/terbitkan tampil tepat di bawah tombolnya dan
@@ -991,6 +1200,11 @@ document.addEventListener("paste",e=>{
   if(!html&&!teks) return;
   e.preventDefault();
   if(html) document.execCommand("insertHTML",false,bersihkanHtmlCerita(html));
+  /* Teks polos berpenanda naskah ([[foto:]], **tebal**, ## judul,
+     paragraf kosong) dibersihkan sama seperti tempelan Word, supaya
+     penanda mentah tidak tampil; teks biasa masuk apa adanya. */
+  else if(/\[\[foto:|\*\*|^## |\n[ \t]*\n/m.test(teks))
+    document.execCommand("insertHTML",false,bersihkanHtmlCerita(esc(teks)));
   else document.execCommand("insertText",false,teks);
 });
 
@@ -1081,49 +1295,62 @@ async function sisipFotoCerita(){
 }
 function ceritaKeTeks(){
   const N=String.fromCharCode(10);
-  const klon=document.getElementById("cCerita").cloneNode(true);
-  /* Ukuran huruf disimpan sebagai penanda teks baku agar selamat di
-     format cerita admin dan hanya dirender publik dari daftar aman. */
-  klon.querySelectorAll("span").forEach(el=>{
-    const dariData=String(el.getAttribute("data-ukuran")||"").toLowerCase();
-    const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|14|15|16|18|20|22|24)px/i);
-    const ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","14":"kecil","15":"normal","16":"normal","18":"besar","20":"besar","22":"judul","24":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
-    if(ukuran) el.replaceWith(document.createTextNode("[[ukuran:"+ukuran+"]]"),...el.childNodes,document.createTextNode("[[/ukuran]]"));
-  });
-  klon.querySelectorAll("[data-jeda-paragraf]").forEach(el=>el.replaceWith(document.createTextNode(N+N)));
-  klon.querySelectorAll("img").forEach(img=>img.replaceWith(document.createTextNode(N+N+"[[foto:"+img.src+"]]"+N+N)));
-  klon.querySelectorAll("a").forEach(a=>a.replaceWith(document.createTextNode("["+a.textContent+"]("+a.href+")")));
-  klon.querySelectorAll("b,strong").forEach(b=>b.replaceWith(document.createTextNode("**"+b.textContent+"**")));
-  klon.querySelectorAll("i,em").forEach(i=>i.replaceWith(document.createTextNode("*"+i.textContent+"*")));
-  klon.querySelectorAll("h3").forEach(h=>h.replaceWith(document.createTextNode(N+N+"## "+h.textContent+N+N)));
-  klon.querySelectorAll("blockquote").forEach(q=>q.replaceWith(document.createTextNode(N+N+"> "+q.textContent+N+N)));
-  klon.querySelectorAll("li").forEach(li=>li.replaceWith(document.createTextNode(N+"- "+li.textContent)));
-  klon.querySelectorAll("br").forEach(br=>br.replaceWith(document.createTextNode(N)));
-  klon.querySelectorAll("p,div").forEach(d=>d.appendChild(document.createTextNode(N+N)));
-  return klon.textContent.split(N).map(x=>x.trimEnd()).join(N).replace(new RegExp(N+"{3,}","g"),N+N).trim();
+  const ed=document.getElementById("cCerita");
+  /* Konversi rekursif: format bersarang (tebal di dalam tautan, miring
+     di dalam tebal, foto di dalam paragraf) tidak diratakan menjadi
+     textContent, dan tebal yang membungkus banyak paragraf ditulis
+     per paragraf agar tidak menjadi **...** raksasa yang rusak. */
+  function bungkus(isi,penanda){
+    return isi.split(new RegExp(N+"{2,}")).map(bagian=>{
+      const inti=bagian.trim();
+      if(!inti) return bagian;
+      const depan=bagian.match(/^\s*/)[0], belakang=bagian.match(/\s*$/)[0];
+      return depan+penanda+inti+penanda+belakang;
+    }).join(N+N);
+  }
+  function jalan(node){
+    if(node.nodeType===3) return node.textContent.replace(/\u00a0/g," ");
+    if(node.nodeType!==1) return "";
+    const tag=node.tagName.toLowerCase();
+    if(tag==="img") return node.src?N+N+"[[foto:"+node.src+"]]"+N+N:"";
+    if(tag==="br") return N;
+    if(node.hasAttribute&&node.hasAttribute("data-jeda-paragraf")) return N+N;
+    const isi=[...node.childNodes].map(jalan).join("");
+    if(tag==="span"){
+      const dariData=String(node.getAttribute("data-ukuran")||"").toLowerCase();
+      const cocokGaya=String(node.getAttribute("style")||"").match(/font-size\s*:\s*(13|14|15|16|18|20|22|24)px/i);
+      const ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","14":"kecil","15":"normal","16":"normal","18":"besar","20":"besar","22":"judul","24":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
+      return ukuran&&isi.trim()?"[[ukuran:"+ukuran+"]]"+isi+"[[/ukuran]]":isi;
+    }
+    if(tag==="a"){
+      const href=node.href||"";
+      return /^(https?:\/\/|mailto:)/i.test(href)&&isi.trim()
+        ? "["+isi.trim()+"]("+href+")" : isi;
+    }
+    if(tag==="b"||tag==="strong") return bungkus(isi,"**");
+    if(tag==="i"||tag==="em") return bungkus(isi,"*");
+    if(tag==="h3") return N+N+"## "+isi.trim()+N+N;
+    if(tag==="blockquote")
+      return N+N+isi.trim().split(N).map(b=>"> "+b.trim()).join(N)+N+N;
+    if(tag==="li") return N+"- "+isi.trim()+N;
+    if(["p","div","ul","ol","section","article","figure","figcaption",
+        "table","tr"].includes(tag)) return isi+N+N;
+    return isi;
+  }
+  return jalan(ed).split(N).map(x=>x.trimEnd()).join(N)
+    .replace(new RegExp(N+"{3,}","g"),N+N).trim();
 }
 function teksKeCerita(teks){
   const ed=document.getElementById("cCerita");
-  // Cerita yang tersimpan sebagai HTML editor dibuka apa adanya (dibersihkan
-  // dari script/atribut on*), bukan ditampilkan sebagai kode mentah.
-  if(/<(div|p|img|br|a|b|strong|h3|blockquote|li)[\s>]/i.test(teks||"")){
-    ed.innerHTML=bersihkanHtmlCerita(String(teks)
-      .replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
-      .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2">$1</a>'));
-    return;
-  }
-  ed.innerHTML=(teks||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
-    .replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
-    .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
-    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2">$1</a>')
-    .replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>')
-    .replace(/^- (.+)$/gm,'<li>$1</li>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>')
-    .replace(/\[\[ukuran:(kecil|normal|besar|judul)\]\]/g,(m,u)=>'<span data-ukuran="'+u+'" style="'+gayaUkuranCerita(u)+'">')
-    .replace(/\[\[\/ukuran\]\]/g,'</span>')
-     .replace(/\n\n/g,'<span data-jeda-paragraf style="display:block;height:8px"></span>')
-     .replace(/\n/g,'<br>');
+  /* Satu jalur untuk semua format tersimpan (HTML editor, teks
+     penanda foto/tebal/judul, campuran keduanya):
+     pembersih yang sama dengan tempelan Word membuka semuanya
+     menjadi tampilan editor, penanda mentah tidak pernah tampil. */
+  const mentah=String(teks||"");
+  ed.innerHTML=bersihkanHtmlCerita(
+    /<(div|p|img|br|a|b|strong|span|h3|blockquote|li|ul|ol)[\s>]/i.test(mentah)
+      ? mentah : esc(mentah));
 }
-
 /* ---------- Campaign ---------- */
 async function muatCampaign(){
   const lengkap=bolehTulis("campaign","sapa");
