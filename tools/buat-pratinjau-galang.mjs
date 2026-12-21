@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* Membuat halaman pratinjau statis per galang dana: <slug>/index.html
+   dan sitemap.xml (rute utama + semua galang dana tampil) untuk SEO.
    GitHub Pages melayani /<slug> dari berkas itu, jadi crawler
    Facebook/WhatsApp membaca banner, judul, dan keterangan galang
    dana yang benar (bukan meta beranda dari index.html SPA).
@@ -53,6 +54,35 @@ function gambarAman(foto) {
   }
 }
 
+function dataTerstruktur(c, judul, deskripsi, gambar, url) {
+  const data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": url + "#webpage",
+        url,
+        name: judul + " | SAPA Sesama",
+        description: deskripsi,
+        inLanguage: "id-ID",
+        isPartOf: { "@id": SITUS + "/#website" },
+        about: { "@id": SITUS + "/#yayasan" },
+        primaryImageOfPage: { "@type": "ImageObject", url: gambar },
+        potentialAction: { "@type": "DonateAction", target: url, name: "Donasi Sekarang" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "SAPA Sesama", item: SITUS + "/" },
+          { "@type": "ListItem", position: 2, name: "Semua Galang Dana", item: SITUS + "/semua-galang-dana" },
+          { "@type": "ListItem", position: 3, name: judul, item: url }
+        ]
+      }
+    ]
+  };
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 function halamanPratinjau(c) {
   const judul = String(c.judul || "Galang Dana SAPA Sesama").trim();
   const judulMeta = judul + " | SAPA Sesama";
@@ -67,8 +97,10 @@ ${PENANDA}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(judulMeta)}</title>
 <meta name="description" content="${esc(deskripsi)}">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <link rel="canonical" href="${esc(url)}">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
 <meta property="og:site_name" content="SAPA Sesama">
 <meta property="og:title" content="${esc(judulMeta)}">
 <meta property="og:description" content="${esc(deskripsi)}">
@@ -78,6 +110,9 @@ ${PENANDA}
 <meta name="twitter:title" content="${esc(judulMeta)}">
 <meta name="twitter:description" content="${esc(deskripsi)}">
 <meta name="twitter:image" content="${esc(gambar)}">
+<meta property="og:image:alt" content="${esc(judulMeta)}">
+<meta name="twitter:image:alt" content="${esc(judulMeta)}">
+<script type="application/ld+json">${dataTerstruktur(c, judul, deskripsi, gambar, url)}</script>
 <link rel="icon" type="image/png" href="/assets/logo.png">
 <style>body{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;background:#f4f8fb;color:#22303c;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;text-align:center}img{width:72px;height:72px;object-fit:contain}a{color:#0a5a84;font-weight:600}</style>
 </head>
@@ -106,7 +141,7 @@ fetch("/index.html",{cache:"no-cache"}).then(function(r){
 }
 
 async function ambilCampaign() {
-  const kolom = "slug,judul,foto,ajakan_singkat,cerita,status";
+  const kolom = "slug,judul,foto,ajakan_singkat,cerita,status,dibuat_pada";
   const resp = await fetch(
     SUPABASE_URL + "/rest/v1/campaign_publik?select=" + kolom +
       "&status=in.(aktif,selesai)&order=id&limit=1000",
@@ -143,4 +178,36 @@ for (const entri of await readdir(AKAR, { withFileTypes: true })) {
   const isi = await readFile(join(AKAR, entri.name, "index.html"), "utf8").catch(() => "");
   if (isi.includes(PENANDA)) { await rm(join(AKAR, entri.name), { recursive: true }); dihapus++; }
 }
-console.log(`Pratinjau galang dana: ${dibuat.size} campaign, ${ditulis} ditulis, ${dihapus} dihapus.`);
+/* Sitemap SEO: rute publik utama + campaign yang tampil. Dibuat ulang
+   pada pemicu yang sama dengan pratinjau, jadi campaign baru/berhenti
+   tampil otomatis ikut tanpa langkah manual. */
+const RUTE_SITEMAP = [
+  ["", "daily", "1.0"], ["semua-galang-dana", "daily", "0.9"],
+  ["donasi", "daily", "0.9"], ["tentang-kami", "monthly", "0.8"],
+  ["daftar-galang-dana", "monthly", "0.8"], ["laporan", "weekly", "0.8"],
+  ["relawan", "weekly", "0.7"], ["program-mendesak", "daily", "0.8"],
+  ["program-unggulan", "daily", "0.8"], ["program-jangka-panjang", "weekly", "0.7"],
+  ["gerbang-pelosok", "monthly", "0.8"], ["rumah-singgah-sapa", "monthly", "0.7"],
+  ["layanan-ambulans-sapa", "monthly", "0.7"], ["santunan-sapa", "monthly", "0.7"],
+  ["kontak", "yearly", "0.5"], ["faq", "monthly", "0.5"],
+  ["syarat", "yearly", "0.4"], ["privasi", "yearly", "0.4"]
+];
+const entriSitemap = RUTE_SITEMAP.map(([jalur, frekuensi, prioritas]) =>
+  `  <url><loc>${esc(SITUS + "/" + jalur)}</loc><changefreq>${frekuensi}</changefreq><priority>${prioritas}</priority></url>`);
+for (const c of campaigns) {
+  if (!dibuat.has(c.slug)) continue;
+  const tanggal = String(c.dibuat_pada || "").slice(0, 10);
+  const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(tanggal) ? `<lastmod>${tanggal}</lastmod>` : "";
+  entriSitemap.push(`  <url><loc>${esc(SITUS + "/" + c.slug)}</loc>${lastmod}<changefreq>weekly</changefreq><priority>0.8</priority></url>`);
+}
+const isiSitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entriSitemap.join("\n")}
+</urlset>
+`;
+let sitemapLama = null;
+try { sitemapLama = await readFile(join(AKAR, "sitemap.xml"), "utf8"); } catch {}
+let sitemapDitulis = 0;
+if (sitemapLama !== isiSitemap) { await writeFile(join(AKAR, "sitemap.xml"), isiSitemap); sitemapDitulis = 1; }
+
+console.log(`Pratinjau galang dana: ${dibuat.size} campaign, ${ditulis} ditulis, ${dihapus} dihapus. Sitemap: ${entriSitemap.length} URL, ${sitemapDitulis} ditulis.`);

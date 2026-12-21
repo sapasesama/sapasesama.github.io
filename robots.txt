@@ -1,0 +1,6 @@
+# SAPA Sesama — Yayasan Sahabat Amal Peduli Sesama Tasikmalaya
+User-agent: *
+Allow: /
+
+# Halaman akun/admin memakai meta noindex agar tidak masuk hasil pencarian.
+Sitemap: https://sapasesama.github.io/sitemap.xml

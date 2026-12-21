@@ -778,7 +778,7 @@ function pasangTerimaKasih(setMap){
   window.__sapaHookMeta=true;
   const META_BAKU={
     judul:"SAPA Sesama \u2014 Mari Peduli, Mari Berbagi | Yayasan SAPA Tasikmalaya",
-    deskripsi:"SAPA Sesama adalah platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya (SAPA Foundation). Dari Kita untuk Sesama.",
+    deskripsi:"SAPA Sesama adalah platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya. Berdonasi untuk kesehatan, kemanusiaan, pendidikan, dan pemberdayaan. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama.",
     gambar:"https://sapasesama.github.io/assets/logo.png",
     url:"https://sapasesama.github.io/"
   };
@@ -792,8 +792,12 @@ function pasangTerimaKasih(setMap){
     if(!el){ el=document.createElement("link"); el.rel="canonical"; document.head.appendChild(el); }
     el.href=url;
   };
-  const terapkanMeta=(judul,deskripsi,gambar,url)=>{
+  const terapkanMeta=(judul,deskripsi,gambar,url,indeks=true)=>{
+    document.title=judul;
     aturMeta("description",deskripsi);
+    aturMeta("robots",indeks?"index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1":"noindex,nofollow,noarchive");
+    aturMeta("og:locale","id_ID",true); aturMeta("og:site_name","SAPA Sesama",true);
+    aturMeta("og:image:alt",judul,true); aturMeta("twitter:image:alt",judul);
     aturMeta("og:title",judul,true); aturMeta("og:description",deskripsi,true);
     aturMeta("og:image",gambar,true); aturMeta("og:url",url,true); aturMeta("og:type","website",true);
     aturMeta("twitter:card","summary_large_image");
@@ -810,6 +814,32 @@ function pasangTerimaKasih(setMap){
       .replace(/\s+/g," ").trim();
     return sumber.length>160 ? sumber.slice(0,157).trimEnd()+"\u2026" : (sumber||META_BAKU.deskripsi);
   };
+  const META_HALAMAN={
+    beranda:[META_BAKU.judul,META_BAKU.deskripsi,""],
+    tentang:["Tentang Kami | SAPA Sesama","Mengenal Yayasan Sahabat Amal Peduli Sesama Tasikmalaya, program kemanusiaan, relawan, dan SAPA Sesama sebagai platform donasi serta galang dana.","tentang-kami"],
+    galang:["Galang Dana | SAPA Sesama","Buat galang dana untuk kesehatan, kemanusiaan, pendidikan, dan pemberdayaan bersama SAPA Sesama.","daftar-galang-dana"],
+    daftar:["Semua Galang Dana | SAPA Sesama","Pilih galang dana kesehatan, kemanusiaan, pendidikan, dan pemberdayaan yang dapat dibantu melalui SAPA Sesama.","semua-galang-dana"],
+    donasi:["Donasi | SAPA Sesama","Berdonasi melalui SAPA Sesama untuk galang dana kesehatan, kemanusiaan, pendidikan, dan pemberdayaan.","donasi"],
+    laporan:["Laporan | SAPA Sesama","Laporan donasi, penyaluran, dan kegiatan Yayasan Sahabat Amal Peduli Sesama Tasikmalaya melalui SAPA Sesama.","laporan"],
+    relawan:["Relawan SAPA | SAPA Sesama","Kegiatan relawan Yayasan SAPA Tasikmalaya: kunjungan, pendampingan pasien, penyaluran bantuan, dan aksi kemanusiaan.","relawan"],
+    mendesak:["Program Mendesak | SAPA Sesama","Galang dana mendesak yang membutuhkan bantuan segera melalui SAPA Sesama.","program-mendesak"],
+    unggulan:["Program Unggulan | SAPA Sesama","Program unggulan SAPA Sesama yang sedang berjalan untuk kesehatan, kemanusiaan, pendidikan, dan pemberdayaan.","program-unggulan"],
+    panjang:["Program Jangka Panjang | SAPA Sesama","Program jangka panjang SAPA Sesama untuk keberlanjutan bantuan kesehatan, kemanusiaan, pendidikan, dan pemberdayaan.","program-jangka-panjang"],
+    program:["Program Kemanusiaan SAPA | SAPA Sesama","Program kemanusiaan Yayasan SAPA Tasikmalaya untuk warga pelosok, pasien, lansia, yatim, dan keluarga rentan.","tentang-kami"],
+    info:["Informasi | SAPA Sesama","Informasi SAPA Sesama, platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya.",""],
+    ajukan:["Akun Saya | SAPA Sesama","Masuk atau daftar akun SAPA Sesama.","akun",false]
+  };
+  window.perbaruiMetaHalaman=function(nama){
+    const jalur=location.pathname.replace(/^\/+|\/+$/g,"");
+    if(jalur==="daftar"){ terapkanMeta("Daftar Akun | SAPA Sesama","Daftar akun SAPA Sesama untuk berdonasi dan menggalang dana.",META_BAKU.gambar,location.origin+"/daftar",false); return; }
+    if(nama==="program"&&typeof programAktif!=="undefined"&&programAktif&&typeof PROGRAM_SAPA!=="undefined"&&PROGRAM_SAPA[programAktif]){
+      const pr=PROGRAM_SAPA[programAktif];
+      terapkanMeta(pr.judul+" | SAPA Sesama",pr.ringkas||pr.sub||META_BAKU.deskripsi,META_BAKU.gambar,location.origin+"/"+programAktif);
+      return;
+    }
+    const m=META_HALAMAN[nama]||META_HALAMAN.beranda;
+    terapkanMeta(m[0],m[1],META_BAKU.gambar,location.origin+"/"+m[2],m[3]!==false);
+  };
   window.perbaruiMetaCampaign=function(c){
     if(!c){ terapkanMeta(META_BAKU.judul,META_BAKU.deskripsi,META_BAKU.gambar,META_BAKU.url); return; }
     const url=location.origin+"/"+(c.slug||c.id);
@@ -822,8 +852,8 @@ function pasangTerimaKasih(setMap){
     window.tampilHalaman=function(nama,lewatKembali){
       const hasil=tampilAsli.apply(this,arguments);
       try{
-        if(nama==="detail"&&typeof campaignAktif!=="undefined"&&campaignAktif) perbaruiMetaCampaign(campaignAktif);
-        else if(nama!=="detail") perbaruiMetaCampaign(null);
+        if(["detail","rincian","penggalang","donasi"].includes(nama)&&typeof campaignAktif!=="undefined"&&campaignAktif) perbaruiMetaCampaign(campaignAktif);
+        else if(nama!=="detail") perbaruiMetaHalaman(nama);
       }catch(e){}
       return hasil;
     };
@@ -841,6 +871,11 @@ function pasangTerimaKasih(setMap){
     prompt("Salin tautan galang dana ini:",url);
     return false;
   };
+  try{
+    const jalurAwal=location.pathname.replace(/^\/+|\/+$/g,"");
+    const petaAwal={"":"beranda","tentang-kami":"tentang","akun":"ajukan","daftar":"ajukan","daftar-galang-dana":"galang","semua-galang-dana":"daftar","semua-campaign":"daftar","donasi":"donasi","laporan":"laporan","relawan":"relawan","program-mendesak":"mendesak","program-unggulan":"unggulan","program-jangka-panjang":"panjang","gerbang-pelosok":"program","rumah-singgah-sapa":"program","layanan-ambulans-sapa":"program","santunan-sapa":"program","kontak":"info","syarat":"info","privasi":"info","faq":"info"};
+    if(jalurAwal in petaAwal) perbaruiMetaHalaman(petaAwal[jalurAwal]);
+  }catch(e){}
   if(typeof bagikanCampaign==="function"){
     window.bagikanCampaign=async function(){
       if(typeof campaignAktif==="undefined"||!campaignAktif) return;
