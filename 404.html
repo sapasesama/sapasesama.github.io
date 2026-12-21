@@ -333,7 +333,9 @@ section{padding:9px 0}
 #pjCerita h3{text-align:left}
 #pjCerita>p,#pjCerita>div{margin:0 0 8px}
 #pjCerita>p:last-child,#pjCerita>div:last-child{margin-bottom:0}
-#pjCerita p:empty,#pjCerita div:empty,#pjCerita p:has(>br:only-child),#pjCerita div:has(>br:only-child){display:none}
+/* Paragraf kosong hasil Enter harus terlihat (baris baru tempat kursor
+   berada); menyembunyikannya membuat Enter tampak tidak turun. */
+#pjCerita p:empty,#pjCerita div:empty,#pjCerita p:has(>br:only-child),#pjCerita div:has(>br:only-child){min-height:1.6em}
 #pjCerita h3,#pjCerita blockquote{margin:8px 0}
 #pjCerita img{margin-top:8px!important;margin-bottom:8px!important}
 /* Jarak baris aman standar cerita: gaya tempelan dari Word/dokumen lain
@@ -1462,7 +1464,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/impor-word.js?v=564"></script>
-<script src="/assets/utama.js?v=565"></script>
+<script src="/assets/utama.js?v=566"></script>
 <script src="/assets/info.js?v=540"></script>
 <script src="/assets/tahap2.js?v=562"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>

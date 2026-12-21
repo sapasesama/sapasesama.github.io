@@ -1216,6 +1216,30 @@ document.addEventListener("paste",e=>{
   else document.execCommand("insertText",false,teks);
 });
 
+/* Enter turun menjadi paragraf baru yang terlihat: pemisah paragraf
+   baku dipaksa <p> (bukan <div>), dan paragraf kosong hasil Enter
+   dipastikan berisi <br> serta terlihat, supaya kursor benar-benar
+   pindah ke baris baru dan tidak tampak tertinggal di huruf lama.
+   Shift+Enter tetap pindah baris biasa; Enter saat menyusun huruf
+   (IME) tidak diganggu. */
+document.addEventListener("keydown",e=>{
+  const ed=document.getElementById("cCerita");
+  if(!ed||!ed.contains(e.target)||e.key!=="Enter"||e.isComposing) return;
+  try{ document.execCommand("defaultParagraphSeparator",false,"p"); }catch(_){}
+  if(e.shiftKey) return;
+  requestAnimationFrame(()=>{
+    const pilihan=window.getSelection();
+    if(!pilihan||!pilihan.rangeCount||!ed.contains(pilihan.anchorNode)) return;
+    let blok=pilihan.anchorNode.nodeType===1?pilihan.anchorNode:pilihan.anchorNode.parentElement;
+    while(blok&&blok.parentElement!==ed) blok=blok.parentElement;
+    if(blok&&/^(P|DIV)$/.test(blok.tagName)&&!blok.textContent.trim()&&!blok.querySelector("img")){
+      if(!blok.querySelector("br")) blok.appendChild(document.createElement("br"));
+      blok.scrollIntoView({block:"nearest"});
+    }
+  });
+});
+
+
 /* Toolbar melayang: saat teks cerita diblok, pilihan fitur yang sama
    dengan toolbar di atas editor muncul dekat bloknya, jadi tidak perlu
    menggerakkan kursor ke atas. Klik tombol tidak menghilangkan blok

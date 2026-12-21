@@ -37,7 +37,9 @@
   #cCerita h3{text-align:left}
   #cCerita>p,#cCerita>div{margin:0 0 8px}
   #cCerita>p:last-child,#cCerita>div:last-child{margin-bottom:0}
-  #cCerita p:empty,#cCerita div:empty,#cCerita p:has(>br:only-child),#cCerita div:has(>br:only-child){display:none}
+  /* Paragraf kosong hasil Enter harus terlihat (baris baru tempat kursor
+     berada); menyembunyikannya membuat Enter tampak tidak turun. */
+  #cCerita p:empty,#cCerita div:empty,#cCerita p:has(>br:only-child),#cCerita div:has(>br:only-child){min-height:1.6em}
   #cCerita h3,#cCerita blockquote{margin:8px 0}
   #cCerita img{margin-top:8px!important;margin-bottom:8px!important}
   /* Jarak baris aman standar cerita: gaya tempelan dari Word/dokumen lain
@@ -676,7 +678,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/impor-word.js?v=564"></script>
-<script src="assets/admin.js?v=565"></script>
+<script src="assets/admin.js?v=566"></script>
 <script src="assets/admin-dana.js?v=556"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>
