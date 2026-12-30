@@ -53,7 +53,7 @@ img{max-width:100%}
 .bungkus{max-width:1000px;margin:0 auto;padding:0 16px}
 @media(min-width:821px){.bungkus{max-width:1000px}body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:1px;background:#c3d9e6;z-index:40;pointer-events:none}body::before{left:calc(50% - 500px)}body::after{left:calc(50% + 500px)}header{position:sticky;top:0;z-index:50}footer{position:relative;z-index:50}}
 
-/* TERKUNCI 30-12-2026 (keputusan SAPA): logo+nama kiri header tampil utuh, pencarian tetap di baris atas sebelum Tentang Kami (kecil tidak apa-apa, jangan di bawah), katalog geser tepat 3 kartu pas dan kartu kiri utuh. Jangan ubah aturan ini tanpa persetujuan SAPA dan verifikasi visual desktop sesudahnya. Dijaga otomatis oleh .github/workflows/jaga-visual.yml */
+/* TERKUNCI 30-12-2026 (keputusan SAPA): logo+nama kiri header tampil utuh, pencarian tetap di baris atas sebelum Tentang Kami (kecil tidak apa-apa, jangan di bawah, tombol Cari tosca kecil), katalog geser tepat 3 kartu pas dan kartu kiri utuh. Jangan ubah aturan ini tanpa persetujuan SAPA dan verifikasi visual desktop sesudahnya. Dijaga otomatis oleh .github/workflows/jaga-visual.yml */
 /* ===== Header ===== */
 section{scroll-margin-top:76px}
 header{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);box-shadow:0 1px 10px rgba(7,42,64,.07);position:sticky;top:0;z-index:50}
@@ -64,8 +64,8 @@ header{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);box-shadow:0 1
 .cari{flex:0 1 190px;display:flex;max-width:190px;min-width:0}
 @media(max-width:820px){.cari{flex:1 1 auto;max-width:none;min-width:0}}
 .cari input{flex:1;padding:6px 13px;font-size:13.5px;line-height:1.2;border:1.5px solid var(--garis);border-radius:20px 0 0 20px;font-size:13.5px;outline:none;background:#f6fafa;min-width:0}
-.cari button{padding:6px 14px;line-height:1.2;border:none;background:var(--biru);color:#fff;border-radius:0 20px 20px 0;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:6px;font-size:13.5px}
-.cari button svg{width:15px;height:15px}
+.cari button{padding:4px 9px;line-height:1.2;border:none;background:var(--biru);color:#fff;border-radius:0 20px 20px 0;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:4px;font-size:12px}
+.cari button svg{width:13px;height:13px}
 header .tombol{padding:9px 18px;font-size:14px;white-space:nowrap;border-radius:22px}
 .tombol-kerangka-biru{background:#fff;color:var(--biru-gelap);border:1.5px solid var(--biru);cursor:pointer;font-weight:700}
 .tombol-kerangka-biru:hover{background:#e6f5f7}
