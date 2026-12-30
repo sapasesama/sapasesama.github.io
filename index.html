@@ -53,6 +53,7 @@ img{max-width:100%}
 .bungkus{max-width:1000px;margin:0 auto;padding:0 16px}
 @media(min-width:821px){.bungkus{max-width:1000px}body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:1px;background:#c3d9e6;z-index:40;pointer-events:none}body::before{left:calc(50% - 500px)}body::after{left:calc(50% + 500px)}header{position:sticky;top:0;z-index:50}footer{position:relative;z-index:50}}
 
+/* TERKUNCI 30-12-2026 (keputusan SAPA): logo+nama kiri header tampil utuh, pencarian desktop di baris kedua, katalog geser tepat 3 kartu pas dan kartu kiri utuh. Jangan ubah aturan ini tanpa persetujuan SAPA dan verifikasi visual desktop sesudahnya. Dijaga otomatis oleh .github/workflows/jaga-visual.yml */
 /* ===== Header ===== */
 section{scroll-margin-top:76px}
 header{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);box-shadow:0 1px 10px rgba(7,42,64,.07);position:sticky;top:0;z-index:50}
