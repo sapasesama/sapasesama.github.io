@@ -3674,7 +3674,7 @@ function bukaRincian(){
         +".rincian-tabel th.rincian-angka,.rincian-tabel th.rincian-banyak{white-space:normal}.rincian-tabel .rincian-banyak{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}"
         +".rincian-tabel th.rincian-nominal-ket{text-align:center;padding-left:0}"
         +".rincian-tabel tfoot td{border-top:1px solid #eef4f7;padding-top:6px;color:#5a6d7a;font-size:13px;font-weight:700}"
-        +".rincian-tabel tfoot .rincian-angka{color:inherit}"
+        +".rincian-tabel tfoot td.rincian-angka{color:inherit;font-size:14px;font-weight:700}.rincian-tabel tfoot td.rincian-angka b{font-weight:700}"
         +"@media (max-width:560px){.rincian-kol-nama{width:40%}.rincian-kol-nominal{width:21%}.rincian-kol-banyak{width:12%}.rincian-kol-jumlah{width:27%}.rincian-tabel th{font-size:8.5px;padding-left:4px}.rincian-tabel td{font-size:12.5px;padding-left:4px}.rincian-tabel th+th,.rincian-tabel td+td{padding-left:4px}.rincian-tabel td.rincian-angka{font-size:11px}.rincian-tabel th.rincian-banyak{overflow-wrap:anywhere;line-height:1.15}}"
         +"</style>";
       const tabelRincian=(isi)=>`<table class="rincian-tabel"><colgroup><col class="rincian-kol-nama"><col class="rincian-kol-nominal"><col class="rincian-kol-banyak"><col class="rincian-kol-jumlah"></colgroup>${isi}</table>`;
