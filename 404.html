@@ -53,19 +53,20 @@ img{max-width:100%}
 .bungkus{max-width:1000px;margin:0 auto;padding:0 16px}
 @media(min-width:821px){.bungkus{max-width:1000px}body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:1px;background:#c3d9e6;z-index:40;pointer-events:none}body::before{left:calc(50% - 500px)}body::after{left:calc(50% + 500px)}header{position:sticky;top:0;z-index:50}footer{position:relative;z-index:50}}
 
+/* TERKUNCI 30-12-2026 (keputusan SAPA): logo+nama kiri header tampil utuh, pencarian tetap di baris atas sebelum Tentang Kami (kecil tidak apa-apa, jangan di bawah, tombol Cari tosca kecil setinggi tombol Daftar Sekarang), katalog geser tepat 3 kartu pas dan kartu kiri utuh. Jangan ubah aturan ini tanpa persetujuan SAPA dan verifikasi visual desktop sesudahnya. Dijaga otomatis oleh .github/workflows/jaga-visual.yml */
 /* ===== Header ===== */
 section{scroll-margin-top:76px}
 header{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);box-shadow:0 1px 10px rgba(7,42,64,.07);position:sticky;top:0;z-index:50}
-.header-dalam{display:flex;align-items:center;gap:14px;padding:6px 16px}
-.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;color:var(--biru-gelap);white-space:nowrap}
+.header-dalam{display:flex;align-items:center;gap:12px;padding:6px 16px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;color:var(--biru-gelap);white-space:nowrap;flex:0 0 auto}
 .logo img{width:32px;height:32px;border-radius:50%;object-fit:cover}
 .logo span b{color:var(--merah)}
-.cari{flex:1 1 260px;display:flex;max-width:680px;min-width:220px}
-@media(max-width:820px){.cari{max-width:none;min-width:0}}
+.cari{flex:0 1 190px;display:flex;max-width:190px;min-width:0;height:36px}
+@media(max-width:820px){.cari{flex:1 1 auto;max-width:none;min-width:0}}
 .cari input{flex:1;padding:6px 13px;font-size:13.5px;line-height:1.2;border:1.5px solid var(--garis);border-radius:20px 0 0 20px;font-size:13.5px;outline:none;background:#f6fafa;min-width:0}
-.cari button{padding:6px 14px;line-height:1.2;border:none;background:var(--biru);color:#fff;border-radius:0 20px 20px 0;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:6px;font-size:13.5px}
-.cari button svg{width:15px;height:15px}
-header .tombol{padding:9px 18px;font-size:14px;white-space:nowrap;border-radius:22px}
+.cari button{padding:4px 9px;line-height:1.2;border:none;background:var(--biru);color:#fff;border-radius:0 20px 20px 0;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:4px;font-size:12px}
+.cari button svg{width:13px;height:13px}
+header .tombol{padding:0 14px;font-size:14px;white-space:nowrap;border-radius:22px;height:36px;display:inline-flex;align-items:center}
 .tombol-kerangka-biru{background:#fff;color:var(--biru-gelap);border:1.5px solid var(--biru);cursor:pointer;font-weight:700}
 .tombol-kerangka-biru:hover{background:#e6f5f7}
 @media(max-width:640px){header .tombol{padding:7px 11px;font-size:12.5px}}
@@ -78,8 +79,14 @@ header .tombol{padding:9px 18px;font-size:14px;white-space:nowrap;border-radius:
   .cari input{font-size:12.5px;padding:8px 10px}
   header .tombol{padding:8px 13px;font-size:13px}
 }
-nav.menu{display:flex;gap:16px;font-size:14.5px;font-weight:600;color:#39505f;white-space:nowrap}
-@media(max-width:1100px) and (min-width:821px){.header-dalam{flex-wrap:wrap;gap:8px 12px}.cari{order:3;flex:1 1 100%;max-width:none;min-width:0}nav.menu{gap:14px;font-size:14px;margin-left:auto}}
+nav.menu{display:flex;gap:16px;font-size:14.5px;font-weight:600;color:#39505f;white-space:nowrap;margin-left:auto;flex:0 0 auto}
+@media(min-width:821px){nav.menu{gap:13px;font-size:14px}}
+/* TERKUNCI 02-01-2027 (keputusan SAPA): header tanpa menu Program Kemanusiaan, menu rata ujung kanan sejajar tepi banner/katalog, tidak ada ruang kosong sesudah Akun Saya, menu tetap sebaris tidak turun di semua lebar. Dijaga .github/workflows/jaga-visual.yml */
+.header-dalam{flex-wrap:nowrap}
+#tombolDaftar{flex:0 0 auto}
+@media(min-width:821px) and (max-width:1100px){.header-dalam{gap:8px}.logo{font-size:16px}.cari{flex:0 1 120px;max-width:120px}nav.menu{gap:9px;font-size:12.5px}header .tombol{padding:0 10px;font-size:12.5px}}
+@media(min-width:821px) and (max-width:900px){.header-dalam{gap:7px;padding:6px 12px}.cari{flex:0 1 96px;max-width:96px;min-width:64px}.cari input{padding:6px 8px;font-size:12px}.cari button{padding:4px 6px}nav.menu{gap:8px;font-size:12px}header .tombol{padding:0 9px;font-size:12px}}
+@media(max-width:640px){.logo{font-size:15px}header .tombol{padding:7px 9px;font-size:11.5px}}
 nav.menu a:hover{color:var(--biru)}
 .tombol{display:inline-block;padding:10px 20px;border-radius:24px;font-weight:700;cursor:pointer;border:none;font-size:15px}
 .tombol-merah{background:var(--merah);color:#fff}
@@ -182,11 +189,11 @@ nav.menu a:hover{color:var(--biru)}
 .katalog-baris h3{font-size:20px;color:var(--biru-gelap);display:flex;align-items:baseline;gap:10px}
 .katalog-baris h3 small{color:var(--abu);font-size:13.5px;font-weight:500}
 .katalog-jalur{display:flex;gap:16px;overflow-x:auto;padding:12px 2px 16px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}.katalog-jalur::-webkit-scrollbar{display:none}
-.katalog-jalur .kartu{min-width:272px;max-width:272px;scroll-snap-align:start}
+.katalog-jalur .kartu{flex:0 0 calc((100% - 32px)/3);min-width:0;max-width:none;scroll-snap-align:start}
 .katalog-panah{width:36px;height:36px;border-radius:50%;border:1px solid #cfe3ec;background:#fff;color:var(--biru-gelap);font-size:20px;cursor:pointer;flex:none}
 .katalog-panah:hover{background:#eef6fa}
 @media(max-width:820px){
-  .katalog-jalur .kartu{display:block;min-width:238px;max-width:238px}
+  .katalog-jalur .kartu{display:block;flex:0 0 238px;min-width:238px;max-width:238px}
   .katalog-jalur .kartu .sampul{width:100%;min-width:0;aspect-ratio:16/9;height:auto;min-height:0;font-size:15px;padding:12px}
   .katalog-jalur .kartu .sampul .lencana{font-size:11px;top:10px;left:10px;padding:3px 9px}
 }
@@ -468,7 +475,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <a href="#" onclick="tampilHalaman('relawan');return false;">Giat Relawan</a>
       <a href="#" id="menuMasuk" onclick="bukaMasuk();return false;">Akun Saya</a>
     </nav>
-    <button id="tombolDaftar" class="tombol tombol-merah" style="white-space:nowrap;padding:6px 12px;font-size:13.5px;line-height:1.2;border-radius:999px" onclick="bukaDaftar()">Daftar Sekarang</button>
+    <button id="tombolDaftar" class="tombol tombol-merah" style="white-space:nowrap;line-height:1.2;border-radius:999px" onclick="bukaDaftar()">Daftar Sekarang</button>
   </div>
 </header>
 
@@ -493,7 +500,6 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
     </div>
 
 
-    <div class="program-chip-baris"><b>Program Kemanusiaan SAPA:</b><button class="program-chip" data-program-chip="gerbang-pelosok" onclick="bukaProgram('gerbang-pelosok')">#GERBANGPELOSOK</button><button class="program-chip" data-program-chip="rumah-singgah-sapa" onclick="bukaProgram('rumah-singgah-sapa')">Rumah Singgah SAPA</button><button class="program-chip" data-program-chip="layanan-ambulans-sapa" onclick="bukaProgram('layanan-ambulans-sapa')">Layanan Ambulans</button><button class="program-chip" data-program-chip="santunan-sapa" onclick="bukaProgram('santunan-sapa')">Santunan SAPA</button></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <p id="petunjukPasang" class="sembunyi" style="font-size:14px;color:var(--abu);margin-top:14px"></p>
     </div>
