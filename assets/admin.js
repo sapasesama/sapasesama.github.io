@@ -1817,8 +1817,50 @@ function pesanGagalSimpanCampaign(error){
     return "Campaign belum tersimpan: koneksi ke server terputus. Periksa internet, lalu klik Terbitkan lagi; isianmu tetap utuh.";
   return "Campaign belum tersimpan karena server menolak perubahan"+(kode?" (kode "+kode+")":"")+(teks?": "+teks:"")+". Isianmu tetap utuh; coba klik Terbitkan lagi, dan bila tetap gagal sampaikan pesan ini ke Founder.";
 }
+
+/* Aturan kunci campaign (keputusan SAPA 2 Januari 2027): campaign yang
+   tingkat verifikasinya "Terverifikasi & Dioptimasi" terkunci otomatis
+   untuk penggalang dana publik. Admin tetap dapat mengubahnya, tetapi
+   admin di bawah Founder sampai Pengawas (tingkat > 2) hanya dengan
+   persetujuan (Acc) Founder sampai Pengawas lewat Kanal Admin, mengikuti
+   pola permintaan hapus permanen yang sudah ada. Persetujuan berlaku
+   sekali pakai: sesudah perubahan tersimpan, permintaannya ditandai
+   selesai. Mengembalikan true bila perubahan boleh dilanjutkan. */
+async function accUbahCampaignTerkunci(campaign,ringkasan){
+  if(!campaign||campaign.tingkat_verifikasi!=="optimasi") return true;
+  if((window.tingkatAdmin??4)<=2) return true;
+  const {data:sesi}=await sb.auth.getSession();
+  if(!sesi.session){ alert("Sesi masuk sudah berakhir. Masuk lagi dulu."); return false; }
+  const email=sesi.session.user.email;
+  const {data:disetujui,error:errCek}=await sb.from("kanal_admin").select("id")
+    .eq("jenis","Ubah campaign terkunci").eq("campaign_id",campaign.id)
+    .eq("dari_email",email).eq("status","disetujui")
+    .order("id",{ascending:false}).limit(1);
+  if(errCek){ alert("Gagal memeriksa persetujuan perubahan campaign terkunci. Coba lagi."); return false; }
+  if(disetujui&&disetujui.length){ window.accTerkunciDipakai=disetujui[0].id; return true; }
+  if(!await konfirmasiSapa("Campaign ini sudah Terverifikasi & Dioptimasi, datanya terkunci.\n\nPerubahan oleh admin di bawah Founder sampai Pengawas hanya boleh dengan persetujuan Founder sampai Pengawas. Kirim permintaan persetujuan ke Kanal Admin sekarang?\n\nPerubahan belum tersimpan. Sesudah disetujui, ulangi perubahan yang sama lalu klik Terbitkan lagi.","Ya, Minta Persetujuan")) return false;
+  const {error}=await sb.from("kanal_admin").insert({jenis:"Ubah campaign terkunci",
+    isi:"Campaign #"+campaign.id+" — "+(campaign.judul||"")+" (link #"+(campaign.slug||campaign.id)+") sudah Terverifikasi & Dioptimasi dan terkunci untuk penggalang dana publik. Admin meminta persetujuan mengubah datanya:\n"+(ringkasan||"-"),
+    dari_email:email,status:"menunggu",campaign_id:campaign.id});
+  if(error){ alert("Gagal mengirim permintaan persetujuan ke Kanal Admin. Coba lagi."); return false; }
+  alert("Permintaan persetujuan sudah dikirim ke Kanal Admin untuk diputuskan Founder sampai Pengawas. Perubahan belum tersimpan; sesudah disetujui, ulangi perubahan yang sama lalu klik Terbitkan lagi.");
+  return false;
+}
+async function tandaiAccTerkunciSelesai(){
+  if(!window.accTerkunciDipakai) return;
+  const id=window.accTerkunciDipakai; window.accTerkunciDipakai=null;
+  await sb.from("kanal_admin").update({status:"selesai",dibaca:true}).eq("id",id).eq("status","disetujui");
+}
 async function simpanCampaign(){
   if(!wajibJobdesk(["campaign","sapa"],"menerbitkan/mengubah campaign")) return;
+  const idAwal=document.getElementById("cId").value;
+  const lamaTerkunci=idAwal?daftarCampaign.find(x=>x.id==idAwal):null;
+  if(lamaTerkunci&&lamaTerkunci.tingkat_verifikasi==="optimasi"){
+    const ringkasan="Judul: "+(lamaTerkunci.judul||"-")+" -> "+(document.getElementById("cJudul").value.trim()||"-")
+      +"\nTingkat verifikasi: Terverifikasi & Dioptimasi -> "+document.getElementById("cTerverifikasi").value
+      +"\nStatus: "+(lamaTerkunci.status||"-")+" -> "+document.getElementById("cStatus").value;
+    if(!await accUbahCampaignTerkunci(lamaTerkunci,ringkasan)) return;
+  }
   sesuaikanTidakTerbatasAdmin();
   if(!programSapaSesamaAdmin()&&document.getElementById("cBerakhir").value>batasBerakhirPublikAdmin())
     return pesan("pesanSimpanCampaign","Tanggal berakhir penggalang publik maksimal 1 tahun. Perbaiki tanggalnya, lalu terbitkan lagi.",false);
@@ -1906,6 +1948,7 @@ async function simpanCampaign(){
       if(data.status==="selesai"&&lamaC.status!=="selesai") kabarGagal=!(await kabarOtomatisSapa(Number(id),"berakhir"))||kabarGagal;
     }
     hapusDraftAdmin();
+    await tandaiAccTerkunciSelesai();
     resetFormCampaign(true);
     pesan("pesanSimpanCampaign", kabarGagal?"Campaign tersimpan, tetapi kabar otomatisnya gagal diterbitkan. Terbitkan manual lewat Formulir Kabar Terbaru.":"Berhasil diterbitkan dan tersimpan.", !kabarGagal);
     await muatCampaign();
@@ -1951,6 +1994,7 @@ async function beriAksesCampaign(campaignId,akses){
   if(!wajibJobdesk(["campaign","sapa"],"membuka akses perbaikan campaign")) return;
   if(!["data","berkas","keduanya"].includes(akses)) return;
   const c=daftarCampaign.find(x=>x.id===campaignId); if(!c) return;
+  if(!await accUbahCampaignTerkunci(c,"Membuka akses perbaikan "+akses+" untuk penggalang dana.")) return;
   const isi=prompt("Tuliskan data/berkas yang salah dan harus diperbaiki penggalang dana:","");
   if(isi===null) return;
   if(!isi.trim()){ alert("Keterangan perbaikan wajib ditulis agar penggalang dana tahu yang harus diperbaiki."); return; }
@@ -2549,6 +2593,8 @@ async function beriAksesPerbaikan(id,akses){
   if(!["data","berkas","keduanya"].includes(akses)) return;
   const {data:p,error:errP}=await satuRpcAdmin("pengajuan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pengajuan").select("catatan_admin,email,whatsapp,nama_pengaju,judul,campaign_id").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
   if(errP||!p){ alert("Pengajuan tidak ditemukan. Muat ulang Review Pengajuan."); return; }
+  const campaignTerkunci=p.campaign_id?daftarCampaign.find(x=>x.id===p.campaign_id):null;
+  if(campaignTerkunci&&!await accUbahCampaignTerkunci(campaignTerkunci,"Membuka akses perbaikan "+akses+" untuk penggalang dana.")) return;
   const isi=prompt("Tuliskan data/berkas yang salah dan harus diperbaiki penggalang dana:",(p&&p.catatan_admin)||"");
   if(isi===null) return;
   if(!isi.trim()){ alert("Keterangan perbaikan wajib ditulis agar penggalang dana tahu yang harus diperbaiki."); return; }
