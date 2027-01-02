@@ -3664,9 +3664,13 @@ function bukaRincian(){
     +daftar.map((r,i)=>{
       const nama=String(r[0]);
       const sub=Array.isArray(r[2])?r[2]:[];
-      return `<div style="padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
-        <div style="display:flex;justify-content:space-between;gap:12px"><b>${i+1}. ${escHTML(nama)}</b><b style="white-space:nowrap">${rp(r[1])}</b></div>
-        ${sub.length?'<div style="margin-top:4px;display:grid;gap:3px">'+sub.map((x,j)=>{const s=normalSubRincian(x);return `<div style="display:flex;justify-content:space-between;gap:12px;padding-left:18px;color:#3c4f5e;font-size:13.5px"><span>${String.fromCharCode(97+j)}. ${labelSubRincian(s)}</span><span style="white-space:nowrap">${rp(s[1])}</span></div>`}).join("")+'</div>':''}
+      const kolom="display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;column-gap:10px;align-items:start";
+      const angka="white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums";
+      return `<div style="padding:10px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
+        <b>${i+1}. ${escHTML(nama)}</b>
+        ${sub.length?`<div style="${kolom};margin-top:7px;padding:0 0 5px 18px;color:#5a6d7a;font-size:11.5px;font-weight:700;border-bottom:1px solid #eef4f7"><span>Nama kebutuhan</span><span style="${angka}">Nominal kebutuhan (Rp)</span><span style="${angka}">Banyaknya</span><span style="${angka}">Jumlah (Rp)</span></div>`
+          +'<div style="display:grid;gap:5px;margin-top:6px">'+sub.map((x,j)=>{const s=normalSubRincian(x);return `<div style="${kolom};padding-left:18px;color:#3c4f5e;font-size:13.5px"><span style="min-width:0;overflow-wrap:anywhere">${String.fromCharCode(97+j)}. ${escHTML(s[0])}</span><span style="${angka}">${rp(s[2])}</span><span style="${angka}">${s[3]}</span><span style="${angka}">${rp(s[1])}</span></div>`}).join("")+'</div>':''}
+        <div style="display:flex;justify-content:space-between;gap:12px;margin-top:7px;padding-left:18px"><span style="color:#5a6d7a;font-size:13px;font-weight:700">Total ${escHTML(nama)}</span><b style="white-space:nowrap">${rp(r[1])}</b></div>
       </div>`;}).join("")
     +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
     +(()=>{ const c=campaignAktif;
