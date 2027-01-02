@@ -1,0 +1,42 @@
+name: Jaga Visual
+
+# Terkunci 30-12-2026 atas keputusan SAPA: header kiri utuh dan katalog
+# geser tepat 3 kartu pas tidak boleh berubah/bergeser lagi. Terkunci
+# 02-01-2027: header tanpa chip Program Kemanusiaan, menu Layanan
+# Ambulans, menu flex disebar merata mengisi ruang sampai ujung kanan,
+# pencarian "Cari galang dana" utuh, dan menu tetap sebaris.
+# Pemeriksaan ini gagal (merah) bila aturan kuncinya hilang/berubah
+# atau index.html dan 404.html tidak lagi sama persis.
+
+on:
+  push:
+    branches: [main]
+    paths: ["index.html", "404.html", ".github/workflows/jaga-visual.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jaga-visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: index.html dan 404.html harus sama persis
+        run: cmp index.html 404.html
+      - name: Aturan visual terkunci harus tetap ada
+        run: |
+          grep -Fq "TERKUNCI 30-12-2026" index.html
+          grep -Fq ".logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;color:var(--biru-gelap);white-space:nowrap;flex:0 0 auto}" index.html
+          grep -Fq ".cari{flex:0 1 190px;display:flex;max-width:190px;min-width:0;height:36px}" index.html
+          grep -Fq "placeholder=\"Cari galang dana\"" index.html
+          grep -Fq "header .tombol{padding:0 14px;font-size:14px;white-space:nowrap;border-radius:22px;height:36px" index.html
+          grep -Fq ".cari button{padding:4px 9px" index.html
+          grep -Fq ".katalog-jalur .kartu{flex:0 0 calc((100% - 32px)/3);min-width:0;max-width:none;scroll-snap-align:start}" index.html
+          grep -Fq "TERKUNCI 02-01-2027" index.html
+          grep -Fq "nav.menu{display:flex;gap:10px;font-size:14.5px;font-weight:600;color:#39505f;white-space:nowrap;flex:1 1 auto;justify-content:space-between;min-width:0}" index.html
+          grep -Fq "@media(min-width:821px){.header-dalam{gap:10px}nav.menu{gap:8px;font-size:14px;letter-spacing:-.2px}.cari{flex:0 1 176px;max-width:176px}" index.html
+          grep -Fq ">Layanan Ambulans</a>" index.html
+          grep -Fq ".header-dalam{flex-wrap:nowrap}" index.html
+          if grep -Fq "data-program-chip" index.html; then echo "Baris chip Program Kemanusiaan muncul lagi di beranda"; exit 1; fi
+          echo "Visual terkunci aman: header kiri utuh, menu flex sebar merata sampai ujung kanan dan sebaris, Layanan Ambulans ada, katalog geser 3 kartu pas."
