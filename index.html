@@ -79,15 +79,16 @@ header .tombol{padding:0 14px;font-size:14px;white-space:nowrap;border-radius:22
   .cari input{font-size:12.5px;padding:8px 10px}
   header .tombol{padding:8px 13px;font-size:13px}
 }
-nav.menu{display:flex;gap:12px;font-size:13.5px;font-weight:600;color:#39505f;white-space:nowrap;margin-left:auto;flex:0 0 auto}
-@media(min-width:821px){nav.menu{gap:9px;font-size:12.5px}.cari{flex:0 1 128px;max-width:128px}.logo{font-size:16.5px}header .tombol{padding:0 11px;font-size:13px}}
-/* TERKUNCI 02-01-2027 (keputusan SAPA): header dengan menu Ambulans ke halaman khusus, tanpa menu Program Kemanusiaan, menu rata ujung kanan sejajar tepi banner/katalog, tidak ada ruang kosong sesudah Akun Saya, menu tetap sebaris tidak turun di semua lebar. Dijaga .github/workflows/jaga-visual.yml */
+nav.menu{display:flex;gap:10px;font-size:14.5px;font-weight:600;color:#39505f;white-space:nowrap;flex:1 1 auto;justify-content:space-between;min-width:0}
+@media(min-width:821px){.header-dalam{gap:10px}nav.menu{gap:8px;font-size:14px;letter-spacing:-.2px}.cari{flex:0 1 176px;max-width:176px}.cari input{padding:6px 10px}header .tombol{padding:0 12px;font-size:13.5px}}
+/* TERKUNCI 02-01-2027 (koreksi SAPA): menu Layanan Ambulans, huruf menu kembali 14px seperti sebelum menu ambulans, menu disebar merata mengisi ruang sampai ujung kanan (bukan menggantung di kanan, tidak ada ruang kosong besar dekat pencarian), pencarian "Cari galang dana" utuh, menu sebaris tidak turun. Dijaga .github/workflows/jaga-visual.yml */
 .header-dalam{flex-wrap:nowrap}
 #tombolDaftar{flex:0 0 auto}
-@media(min-width:821px) and (max-width:1100px){.header-dalam{gap:6px}.logo{font-size:15px}.cari{flex:0 1 92px;max-width:92px}nav.menu{gap:7px;font-size:11.5px}header .tombol{padding:0 8px;font-size:11.5px}}
-@media(min-width:821px) and (max-width:900px){.header-dalam{gap:5px;padding:6px 10px}.logo{font-size:14.5px}.logo img{width:28px;height:28px}.cari{flex:0 1 70px;max-width:70px;min-width:52px}.cari input{padding:6px 6px;font-size:11px}.cari button{padding:4px 5px}.cari button span{display:none}nav.menu{gap:6px;font-size:11px}header .tombol{padding:0 7px;font-size:11px}}
+@media(min-width:821px){.header-dalam:has(#tombolDaftar:not([style*="none"])){gap:8px}.header-dalam:has(#tombolDaftar:not([style*="none"])) .logo{font-size:17px}.header-dalam:has(#tombolDaftar:not([style*="none"])) .cari{flex:0 1 140px;max-width:140px}.header-dalam:has(#tombolDaftar:not([style*="none"])) .cari button{padding:4px 8px}.header-dalam:has(#tombolDaftar:not([style*="none"])) .cari button span{display:none}.header-dalam:has(#tombolDaftar:not([style*="none"])) header .tombol,.header-dalam:has(#tombolDaftar:not([style*="none"])) .tombol{padding:0 10px;font-size:13px}}
+@media(min-width:821px) and (max-width:1100px){.cari{flex:0 1 168px;max-width:168px}}
+@media(min-width:821px) and (max-width:900px){.header-dalam{gap:7px;padding:6px 12px}.logo{font-size:15.5px}.logo img{width:29px;height:29px}.cari{flex:0 1 136px;max-width:136px}.cari input{padding:6px 8px;font-size:12.5px}.cari button{padding:4px 7px}.cari button span{display:none}nav.menu{gap:6px;font-size:12.5px}header .tombol{padding:0 9px;font-size:12.5px}.header-dalam:has(#tombolDaftar:not([style*="none"])) nav.menu{font-size:12px}.header-dalam:has(#tombolDaftar:not([style*="none"])) .cari{flex:0 1 124px;max-width:124px}}
 @media(max-width:640px){.logo{font-size:15px}header .tombol{padding:7px 9px;font-size:11.5px}}
-@media(min-width:821px) and (max-width:860px){nav.menu{gap:5px;font-size:10.5px}.cari{flex:0 1 58px;max-width:58px;min-width:46px}header .tombol{padding:0 6px;font-size:10.5px}}
+@media(min-width:821px) and (max-width:860px){.header-dalam{gap:6px;padding:6px 10px}.logo{font-size:15px}.cari{flex:0 1 124px;max-width:124px}.cari input{padding:6px 7px;font-size:11.5px}nav.menu{gap:5px;font-size:11.5px}header .tombol{padding:0 8px;font-size:12px}.header-dalam:has(#tombolDaftar:not([style*="none"])) .logo{font-size:14.5px}.header-dalam:has(#tombolDaftar:not([style*="none"])) nav.menu{font-size:10.8px}.header-dalam:has(#tombolDaftar:not([style*="none"])) .cari{flex:0 1 112px;max-width:112px}.header-dalam:has(#tombolDaftar:not([style*="none"])) .tombol{padding:0 7px;font-size:11.5px}}
 nav.menu a:hover{color:var(--biru)}
 .tombol{display:inline-block;padding:10px 20px;border-radius:24px;font-weight:700;cursor:pointer;border:none;font-size:15px}
 .tombol-merah{background:var(--merah);color:#fff}
@@ -493,7 +494,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <a href="#" onclick="tampilHalaman('galang');return false;">Galang Dana</a>
       <a href="#" onclick="tampilHalaman('laporan');return false;">Laporan</a>
       <a href="#" onclick="tampilHalaman('relawan');return false;">Giat Relawan</a>
-      <a href="/layanan-ambulans-sapa" onclick="bukaProgram('layanan-ambulans-sapa');return false;">Ambulans</a>
+      <a href="/layanan-ambulans-sapa" onclick="bukaProgram('layanan-ambulans-sapa');return false;">Layanan Ambulans</a>
       <a href="#" id="menuMasuk" onclick="bukaMasuk();return false;">Akun Saya</a>
     </nav>
     <button id="tombolDaftar" class="tombol tombol-merah" style="white-space:nowrap;line-height:1.2;border-radius:999px" onclick="bukaDaftar()">Daftar Sekarang</button>
