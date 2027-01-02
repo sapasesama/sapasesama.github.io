@@ -3678,14 +3678,15 @@ function bukaRincian(){
         +"@media (max-width:560px){.rincian-kol-nama{width:40%}.rincian-kol-nominal{width:21%}.rincian-kol-banyak{width:12%}.rincian-kol-jumlah{width:27%}.rincian-tabel th{font-size:8.5px;padding-left:4px}.rincian-tabel td{font-size:12.5px;padding-left:4px}.rincian-tabel th+th,.rincian-tabel td+td{padding-left:4px}.rincian-tabel td.rincian-angka{font-size:11px}.rincian-tabel th.rincian-banyak{overflow-wrap:anywhere;line-height:1.15}}"
         +"</style>";
       const tabelRincian=(isi)=>`<table class="rincian-tabel"><colgroup><col class="rincian-kol-nama"><col class="rincian-kol-nominal"><col class="rincian-kol-banyak"><col class="rincian-kol-jumlah"></colgroup>${isi}</table>`;
-      if(!sub.length){
+      if(i>=4&&!sub.length){
         return `<div style="padding:10px 0;border-bottom:1px solid #e6f0f4;font-size:14px;display:flex;justify-content:space-between;gap:12px;align-items:baseline"><b>${i+1}. ${escHTML(nama)}</b><b style="white-space:nowrap;font-variant-numeric:tabular-nums">${rp(r[1])}</b></div>`;
       }
       return gayaRincian+`<div style="padding:10px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
         <b>${i+1}. ${escHTML(nama)}</b>
-        ${tabelRincian(`<thead><tr><th>Nama kebutuhan</th><th class="rincian-angka rincian-nominal-ket">Nominal<br>kebutuhan (Rp)</th><th class="rincian-banyak">Banyak<wbr>nya</th><th class="rincian-angka">Jumlah (Rp)</th></tr></thead><tbody>`
+        ${sub.length?tabelRincian(`<thead><tr><th>Nama kebutuhan</th><th class="rincian-angka rincian-nominal-ket">Nominal<br>kebutuhan (Rp)</th><th class="rincian-banyak">Banyak<wbr>nya</th><th class="rincian-angka">Jumlah (Rp)</th></tr></thead><tbody>`
           +sub.map((x,j)=>{const s=normalSubRincian(x);return `<tr><td>${String.fromCharCode(97+j)}. ${escHTML(s[0])}</td><td class="rincian-angka">${rp(s[2])}</td><td class="rincian-banyak">${s[3]}</td><td class="rincian-angka">${rp(s[1])}</td></tr>`}).join("")
-          +`</tbody><tfoot><tr><td colspan="3">Total</td><td class="rincian-angka"><b>${rp(r[1])}</b></td></tr></tfoot>`)}
+          +`</tbody><tfoot><tr><td colspan="3">Total ${escHTML(nama)}</td><td class="rincian-angka"><b>${rp(r[1])}</b></td></tr></tfoot>`)
+        :tabelRincian(`<tfoot><tr><td colspan="3">Total ${escHTML(nama)}</td><td class="rincian-angka"><b>${rp(r[1])}</b></td></tr></tfoot>`)}
       </div>`;}).join("")
     +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
     +(()=>{ const c=campaignAktif;
