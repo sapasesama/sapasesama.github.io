@@ -3672,6 +3672,7 @@ function bukaRincian(){
         +".rincian-tabel th+th,.rincian-tabel td+td{padding-left:10px}"
         +".rincian-tabel .rincian-angka{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}"
         +".rincian-tabel th.rincian-angka,.rincian-tabel th.rincian-banyak{white-space:normal}.rincian-tabel .rincian-banyak{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}"
+        +".rincian-tabel th.rincian-nominal-ket{text-align:center;padding-left:0}"
         +".rincian-tabel tfoot td{border-top:1px solid #eef4f7;padding-top:6px;color:#5a6d7a;font-size:13px;font-weight:700}"
         +".rincian-tabel tfoot .rincian-angka{color:inherit}"
         +"@media (max-width:560px){.rincian-kol-nama{width:40%}.rincian-kol-nominal{width:21%}.rincian-kol-banyak{width:12%}.rincian-kol-jumlah{width:27%}.rincian-tabel th{font-size:8.5px;padding-left:4px}.rincian-tabel td{font-size:12.5px;padding-left:4px}.rincian-tabel th+th,.rincian-tabel td+td{padding-left:4px}.rincian-tabel td.rincian-angka{font-size:11px}.rincian-tabel th.rincian-banyak{overflow-wrap:anywhere;line-height:1.15}}"
@@ -3679,7 +3680,7 @@ function bukaRincian(){
       const tabelRincian=(isi)=>`<table class="rincian-tabel"><colgroup><col class="rincian-kol-nama"><col class="rincian-kol-nominal"><col class="rincian-kol-banyak"><col class="rincian-kol-jumlah"></colgroup>${isi}</table>`;
       return gayaRincian+`<div style="padding:10px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
         <b>${i+1}. ${escHTML(nama)}</b>
-        ${sub.length?tabelRincian(`<thead><tr><th>Nama kebutuhan</th><th class="rincian-angka">Nominal<br>kebutuhan (Rp)</th><th class="rincian-banyak">Banyak<wbr>nya</th><th class="rincian-angka">Jumlah (Rp)</th></tr></thead><tbody>`
+        ${sub.length?tabelRincian(`<thead><tr><th>Nama kebutuhan</th><th class="rincian-angka rincian-nominal-ket">Nominal<br>kebutuhan (Rp)</th><th class="rincian-banyak">Banyak<wbr>nya</th><th class="rincian-angka">Jumlah (Rp)</th></tr></thead><tbody>`
           +sub.map((x,j)=>{const s=normalSubRincian(x);return `<tr><td>${String.fromCharCode(97+j)}. ${escHTML(s[0])}</td><td class="rincian-angka">${rp(s[2])}</td><td class="rincian-banyak">${s[3]}</td><td class="rincian-angka">${rp(s[1])}</td></tr>`}).join("")
           +`</tbody><tfoot><tr><td colspan="3">Total ${escHTML(nama)}</td><td class="rincian-angka"><b>${rp(r[1])}</b></td></tr></tfoot>`)
         :tabelRincian(`<tfoot><tr><td colspan="3">Total ${escHTML(nama)}</td><td class="rincian-angka"><b>${rp(r[1])}</b></td></tr></tfoot>`)}
