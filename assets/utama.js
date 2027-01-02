@@ -3664,13 +3664,24 @@ function bukaRincian(){
     +daftar.map((r,i)=>{
       const nama=String(r[0]);
       const sub=Array.isArray(r[2])?r[2]:[];
-      const kolom="display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;column-gap:10px;align-items:start";
-      const angka="white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums";
-      return `<div style="padding:10px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
+      const gayaRincian="<style>"
+        +".rincian-tabel{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:7px}"
+        +".rincian-tabel th{color:#5a6d7a;font-size:11.5px;font-weight:700;text-align:left;padding:0 0 5px 18px;border-bottom:1px solid #eef4f7}"
+        +".rincian-tabel td{color:#3c4f5e;font-size:13.5px;padding:3px 0 3px 18px;vertical-align:top;overflow-wrap:anywhere}"
+        +".rincian-tabel th+th,.rincian-tabel td+td{padding-left:10px}"
+        +".rincian-tabel .rincian-angka{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}"
+        +".rincian-tabel th.rincian-angka,.rincian-tabel th.rincian-banyak{white-space:normal}.rincian-tabel .rincian-banyak{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}"
+        +".rincian-tabel tfoot td{border-top:1px solid #eef4f7;padding-top:6px;color:#5a6d7a;font-size:13px;font-weight:700}"
+        +".rincian-tabel tfoot .rincian-angka{color:inherit}"
+        +"@media (max-width:560px){.rincian-tabel th{font-size:10px;padding-left:6px}.rincian-tabel td{font-size:12.5px;padding-left:6px}.rincian-tabel th+th,.rincian-tabel td+td{padding-left:6px}}"
+        +"</style>";
+      const tabelRincian=(isi)=>`<table class="rincian-tabel"><colgroup><col><col style="width:27%"><col style="width:13%"><col style="width:27%"></colgroup>${isi}</table>`;
+      return gayaRincian+`<div style="padding:10px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
         <b>${i+1}. ${escHTML(nama)}</b>
-        ${sub.length?`<div style="${kolom};margin-top:7px;padding:0 0 5px 18px;color:#5a6d7a;font-size:11.5px;font-weight:700;border-bottom:1px solid #eef4f7"><span>Nama kebutuhan</span><span style="${angka}">Nominal kebutuhan (Rp)</span><span style="${angka}">Banyaknya</span><span style="${angka}">Jumlah (Rp)</span></div>`
-          +'<div style="display:grid;gap:5px;margin-top:6px">'+sub.map((x,j)=>{const s=normalSubRincian(x);return `<div style="${kolom};padding-left:18px;color:#3c4f5e;font-size:13.5px"><span style="min-width:0;overflow-wrap:anywhere">${String.fromCharCode(97+j)}. ${escHTML(s[0])}</span><span style="${angka}">${rp(s[2])}</span><span style="${angka}">${s[3]}</span><span style="${angka}">${rp(s[1])}</span></div>`}).join("")+'</div>':''}
-        <div style="display:flex;justify-content:space-between;gap:12px;margin-top:7px;padding-left:18px"><span style="color:#5a6d7a;font-size:13px;font-weight:700">Total ${escHTML(nama)}</span><b style="white-space:nowrap">${rp(r[1])}</b></div>
+        ${sub.length?tabelRincian(`<thead><tr><th>Nama kebutuhan</th><th class="rincian-angka">Nominal kebutuhan (Rp)</th><th class="rincian-banyak">Banyaknya</th><th class="rincian-angka">Jumlah (Rp)</th></tr></thead><tbody>`
+          +sub.map((x,j)=>{const s=normalSubRincian(x);return `<tr><td>${String.fromCharCode(97+j)}. ${escHTML(s[0])}</td><td class="rincian-angka">${rp(s[2])}</td><td class="rincian-banyak">${s[3]}</td><td class="rincian-angka">${rp(s[1])}</td></tr>`}).join("")
+          +`</tbody><tfoot><tr><td colspan="3">Total ${escHTML(nama)}</td><td class="rincian-angka"><b>${rp(r[1])}</b></td></tr></tfoot>`)
+        :tabelRincian(`<tfoot><tr><td colspan="3">Total ${escHTML(nama)}</td><td class="rincian-angka"><b>${rp(r[1])}</b></td></tr></tfoot>`)}
       </div>`;}).join("")
     +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
     +(()=>{ const c=campaignAktif;
