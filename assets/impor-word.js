@@ -677,7 +677,7 @@ async function imporWord(pilihan){
     peringatan.push(berlebih+" foto terakhir tidak dimasukkan karena maksimal 20 foto");
   }
   const adaIsiLama=(editor.textContent||"").trim()||editor.querySelector("img");
-  if(adaIsiLama&&!confirm("Impor Word akan mengganti seluruh cerita yang sekarang tampil di editor.\n\nTekan OK untuk mengganti, atau Batal untuk membatalkan impor (cerita lama tidak berubah).")){
+  if(adaIsiLama&&!await konfirmasiSapa("Impor Word akan mengganti seluruh cerita yang sekarang tampil di editor.\n\nTekan Ya, Ganti Cerita untuk mengganti, atau Batal untuk membatalkan impor (cerita lama tidak berubah).","Ya, Ganti Cerita")){
     kabari("Impor dibatalkan. Cerita lama tidak berubah.","belum");
     return {dibatalkan:true};
   }

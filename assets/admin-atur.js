@@ -99,7 +99,7 @@ async function simpanPixel(){
   const tag=document.getElementById("sTagGoogle").value.trim();
   if(pixel&&!/^\d{5,20}$/.test(pixel)) return pesan("panelPesan","ID Pixel Meta harus angka saja (5-20 digit).",false);
   if(tag&&!/^(AW-|G-|GTM-)[A-Za-z0-9-]+$/.test(tag)) return pesan("panelPesan","ID Tag Google harus diawali AW-, G-, atau GTM-.",false);
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const {error}=await simpanSettingsBerubah([
     {kunci:"pixel_meta",nilai:document.getElementById("sPixelMeta").value.trim()},
     {kunci:"tag_google",nilai:document.getElementById("sTagGoogle").value.trim()}]);
@@ -125,7 +125,7 @@ async function simpanVideoYoutube(){
   if (!daftar.length) return pesan("panelPesan", "Isi tautan YouTube dulu.", false);
   const tidakValid=daftar.filter(u=>!idYoutube(u));
   if(tidakValid.length) return pesan("panelPesan", "Tautan ini bukan video YouTube yang valid: "+tidakValid[0]+" — pakai tautan youtube.com/watch?v=..., youtu.be/..., atau youtube.com/shorts/...", false);
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const url = daftar.join("\n");
   const { error } = await simpanSettingsBerubah([
     { kunci:"video_daftar", nilai:url }, { kunci:"video_url", nilai:url.split(/\n+/)[0] }, { kunci:"video_sumber", nilai:"youtube" }
@@ -140,7 +140,7 @@ async function simpanVideoFile(){
   const jenisOk=["video/mp4","video/webm","video/quicktime","video/x-m4v"].includes(berkas.type)||/\.(mp4|webm|mov|m4v)$/i.test(berkas.name);
   if(!jenisOk) return pesan("panelPesan", "File harus video MP4, WebM, atau MOV. File yang dipilih: "+berkas.name, false);
   if(berkas.size>50*1024*1024) return pesan("panelPesan", "File video "+berkas.name+" berukuran "+(berkas.size/1024/1024).toFixed(1)+" MB, melebihi batas 50 MB. Perkecil dulu videonya.", false);
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   try {
     const url = await unggahFoto("sVideoFile");
     if (!url) return pesan("panelPesan", "Pilih file video dulu.", false);
@@ -167,7 +167,7 @@ function tambahBarisGambarUnggulan(nilai){
 }
 async function simpanGambarUnggulan(){
   if(!wajibJobdesk(["tampilan"],"menyimpan gambar unggulan")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarUnggulan > div"));
     const daftar=[];
@@ -192,7 +192,7 @@ async function simpanGambarUnggulan(){
 }
 async function simpanBatasUnggulan(){
   if(!wajibJobdesk(["tampilan"],"menyimpan batas unggulan")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const nilai=document.getElementById("sBatasUnggulan").value.trim()||"0";
   if(!/^\d+$/.test(nilai)) return pesan("panelPesan","Batas Program Unggulan harus angka rupiah 0 atau lebih, tanpa titik/koma.",false);
   const {error}=await simpanSettingsBerubah([{kunci:"unggulan_batas",nilai}]);
@@ -201,7 +201,7 @@ async function simpanBatasUnggulan(){
 }
 async function simpanKataKabar(){
   if(!wajibJobdesk(["tampilan"],"menyimpan pemberitahuan campaign")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const ambil=id=>document.getElementById(id).value.trim();
   const { error } = await simpanSettingsBerubah([
     { kunci:"kabar_cair_judul", nilai: ambil("sKabarCairJudul") },
@@ -218,7 +218,7 @@ async function simpanKataKabar(){
 }
 async function simpanPengaturan(){
   if(!wajibJobdesk(["tampilan"],"menyimpan pengaturan tampilan")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const ambil=id=>document.getElementById(id).value.trim();
   let hasilSimpan;
   try{ hasilSimpan=await simpanSettingsBerubah([
@@ -328,7 +328,7 @@ async function muatPermintaanHapusAkun(){
 }
 async function putuskanPermintaanHapusAkun(id,status,email){
   if(!wajibJobdesk(["campaign"],status==="disetujui"?"menyetujui permintaan hapus akun":"menolak permintaan hapus akun")) return;
-  if(!confirm((status==="disetujui"?"Setujui":"Tolak")+" permintaan hapus akun "+email+"? Akun tidak terhapus otomatis oleh keputusan ini.")) return;
+  if(!await konfirmasiSapa((status==="disetujui"?"Setujui":"Tolak")+" permintaan hapus akun "+email+"? Akun tidak terhapus otomatis oleh keputusan ini.",(status==="disetujui"?"Ya, Setujui":"Ya, Tolak"))) return;
   const {data,error}=await sb.from("kanal_admin").update({status:status,dibaca:true}).eq("id",id).eq("status","menunggu").select("id");
   if(error||!data||!data.length){ alert("Keputusan gagal disimpan atau permintaan sudah diputuskan admin lain. Muat ulang Pengguna Terdaftar."); return; }
   if(email) await ubahProfilAdmin(email,{permintaan_hapus_akun_status:status});
@@ -348,14 +348,14 @@ async function ubahJenisPengguna(email,jenis){
 }
 async function kunciProfil(email,terkunci){
   if(!wajibJobdesk(["campaign"],terkunci?"mengunci identitas pengguna":"membuka akses perbaikan identitas")) return;
-  if(!confirm((terkunci?"Kunci identitas ":"Buka akses perbaikan identitas ")+email+"?"+(terkunci?"":" Pengguna dapat mengubah nama, NIK, dan alamat di Profil Saya; sesudah disimpan lengkap, identitas terkunci lagi otomatis."))) return;
+  if(!await konfirmasiSapa((terkunci?"Kunci identitas ":"Buka akses perbaikan identitas ")+email+"?"+(terkunci?"":" Pengguna dapat mengubah nama, NIK, dan alamat di Profil Saya; sesudah disimpan lengkap, identitas terkunci lagi otomatis."),(terkunci?"Ya, Kunci":"Ya, Buka Akses"))) return;
   const {data,error}=await ubahProfilAdmin(email,{identitas_terkunci:!!terkunci,profil_terkunci:false,wilayah_terkunci:!!terkunci});
   if(error||!data||!data.length) alert("Gagal mengubah kunci identitas. Muat ulang daftar pengguna lalu coba lagi.");
   await muatPengguna();
 }
 async function naikkanRelawan(email){
   if(!wajibJobdesk(["campaign"],"menaikkan pengguna menjadi relawan")) return;
-  if(!confirm("Naikkan "+email+" menjadi relawan? Kuota campaign-nya menjadi bebas.")) return;
+  if(!await konfirmasiSapa("Naikkan "+email+" menjadi relawan? Kuota campaign-nya menjadi bebas.","Ya, Naikkan")) return;
   const {data,error}=await ubahProfilAdmin(email,{jenis:"relawan individu",kuota:999});
   if(error||!data||!data.length) alert("Gagal. Muat ulang daftar pengguna lalu coba lagi, atau hubungi Founder bila masih gagal.");
   await muatPengguna();
@@ -403,7 +403,7 @@ async function editPengguna(email){
 async function simpanPengguna(){
   if(!penggunaDiedit){ alert("Tidak ada pengguna yang sedang diubah."); return; }
   if(!await bolehKelolaPengguna()){ alert("Hanya Founder sampai Pengawas dengan jobdesk Campaign/Pusat yang dapat mengubah data pengguna."); return; }
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const pesanEl=document.getElementById("epPesan");
   const ambil=id=>document.getElementById(id).value.trim();
   const nama=ambil("epNama"), emailBaru=ambil("epEmail").toLowerCase();
@@ -427,7 +427,7 @@ async function simpanPengguna(){
 }
 async function hapusPengguna(email){
   if(!await bolehKelolaPengguna()){ alert("Hanya Founder sampai Pengawas dengan jobdesk Campaign/Pusat yang dapat menghapus pengguna."); return; }
-  if(!confirm("Hapus pengguna "+email+"? Data profilnya hilang dari Pengguna Terdaftar. Galang dana dan donasi yang sudah ada tidak ikut terhapus.")) return;
+  if(!await konfirmasiSapa("Hapus pengguna "+email+"? Data profilnya hilang dari Pengguna Terdaftar. Galang dana dan donasi yang sudah ada tidak ikut terhapus.","Ya, Hapus")) return;
   const {data:terhapus,error}=await hapusProfilAdmin(email);
   if(!error&&!terhapus.length) alert("Pengguna gagal dihapus. Muat ulang daftar pengguna lalu coba lagi.");
   if(error){ alert("Pengguna gagal dihapus. Coba lagi."); return; }
@@ -544,7 +544,7 @@ function tambahBarisGambarMedia(nilai){
 }
 async function simpanGambarMedia(){
   if(!wajibJobdesk(["tampilan"],"menyimpan gambar media")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarMedia > div"));
     const daftar=[];
@@ -583,7 +583,7 @@ function tambahBarisGambarKegiatan(nilai){
 }
 async function simpanGambarKegiatan(){
   if(!wajibJobdesk(["tampilan"],"menyimpan foto kegiatan relawan")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarKegiatan > div"));
     const daftar=[];
@@ -636,7 +636,7 @@ function tambahBarisKabarRelawan(k){
 }
 async function simpanKabarRelawan(){
   if(!wajibJobdesk(["tampilan"],"menyimpan kabar relawan")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarKabarRelawan > div"));
     const daftar=[];
@@ -668,7 +668,7 @@ async function simpanKabarRelawan(){
 }
 async function simpanTerimaKasih(){
   if(!wajibJobdesk(["tampilan"],"menyimpan ucapan terima kasih")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   try{
     const judul=document.getElementById("sTerimaKasihJudul").value.trim();
     const isi=document.getElementById("sTerimaKasihIsi").value.trim();
@@ -706,7 +706,7 @@ function ubahPilihanProgramSapaManual(el){
 }
 async function simpanProgramSapaManual(){
   if(!wajibJobdesk(["tampilan"],"menyimpan pilihan program SAPA Sesama")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const nilai=pilihanProgramSapaManual.join(",");
   const {error}=await simpanSettingsBerubah([{kunci:"program_sapa_manual",nilai}]);
   pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(nilai?"Pilihan manual Program SAPA Sesama tersimpan ("+pilihanProgramSapaManual.length+" campaign).":"Pilihan manual kosong, beranda memakai otomatis semua campaign SAPA Sesama."),!error);
@@ -783,7 +783,7 @@ function geserManualBagianBeranda(kunci,i,arah){
 }
 async function simpanBagianBeranda(){
   if(!wajibJobdesk(["tampilan"],"menyimpan bagian beranda")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const baris=[{kunci:"beranda_urutan",nilai:aturBagianBeranda.urutan.join(",")}];
   BAGIAN_BERANDA.forEach(b=>{
     baris.push({kunci:"beranda_"+b.kunci+"_mode",nilai:aturBagianBeranda[b.kunci].mode});
@@ -873,7 +873,7 @@ async function unggahGambarProgramKemanusiaan(berkas,awalan){
 }
 async function simpanProgramKemanusiaan(){
   if(!wajibJobdesk(["tampilan"],"menyimpan program kemanusiaan")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const slugOk=v=>/^[a-z0-9][a-z0-9-]{0,80}$/.test(v);
   try{
     const hasil={};

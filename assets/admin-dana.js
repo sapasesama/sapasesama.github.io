@@ -129,7 +129,7 @@ async function putuskanDonasiManual(id,setujui){
   if(!d||d.status!=="menunggu_persetujuan"){ alert("Donasi ini sudah diputuskan. Daftar dimuat ulang."); await muatDonasi(); return; }
   let alasan=null;
   if(setujui){
-    if(!confirm("Setujui donasi manual "+rupiah(d.jumlah)+" dari "+d.nama_tampil+" untuk "+(d.campaigns?.judul||"campaign ini")+"?\n\nPastikan dana sudah masuk rekening. Sesudah disetujui donasi tampil publik dan terkumpul campaign bertambah.")) return;
+    if(!await konfirmasiSapa("Setujui donasi manual "+rupiah(d.jumlah)+" dari "+d.nama_tampil+" untuk "+(d.campaigns?.judul||"campaign ini")+"?\n\nPastikan dana sudah masuk rekening. Sesudah disetujui donasi tampil publik dan terkumpul campaign bertambah.","Ya, Setujui")) return;
   }else{
     alasan=prompt("Alasan penolakan donasi manual "+rupiah(d.jumlah)+" dari "+d.nama_tampil+" (wajib diisi):","");
     if(alasan===null) return;
@@ -231,7 +231,7 @@ async function catatDonasiManual(){
   const c=daftarCampaign.find(x=>x.id===campaignId);
   const editId=Number(document.getElementById("dmEditId").value||0);
   if(editId&&(window.tingkatAdmin??4)>2){ hasil.innerHTML='<div class="pesan err">Donasi manual hanya boleh diubah Founder sampai Pengawas.</div>'; return; }
-  if(!confirm("Apakah perubahan data ini sudah benar?\n\nDonasi manual "+rupiah(nominal)+" dari "+nama+" untuk "+(c?c.judul:"campaign terpilih")+(editId?" akan diubah dan terkumpul campaign disesuaikan.":" akan tercatat sukses dan menambah terkumpul campaign itu."))) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?\n\nDonasi manual "+rupiah(nominal)+" dari "+nama+" untuk "+(c?c.judul:"campaign terpilih")+(editId?" akan diubah dan terkumpul campaign disesuaikan.":" akan tercatat sukses dan menambah terkumpul campaign itu."),"Ya, Simpan")) return;
   if(!mulaiAksi("donasiManual")){ hasil.innerHTML='<div class="pesan err">Donasi manual sedang disimpan. Tunggu sampai selesai.</div>'; return; }
   const tombol=document.getElementById("btnCatatDonasiManual"); tombol.disabled=true;
   try{
@@ -278,7 +278,7 @@ async function cekStatusDonasi(id){
 }
 async function tandaiGagalDonasi(id){
   if(!wajibJobdesk(["keuangan"],"menandai donasi gagal")) return;
-  if (!confirm("Tandai donasi pending ini sebagai gagal? Hanya lakukan bila sudah dipastikan tidak dibayar.")) return;
+  if (!await konfirmasiSapa("Tandai donasi pending ini sebagai gagal? Hanya lakukan bila sudah dipastikan tidak dibayar.","Ya, Tandai Gagal")) return;
   if(!mulaiAksi("donasi-"+id)){ alert("Donasi ini sedang diproses. Tunggu sampai selesai."); return; }
   try{
     const { data, error } = await sb.from("donations").update({status:"gagal"}).eq("id",id).eq("status","pending").select("id");
@@ -441,7 +441,7 @@ function editKabar(id){
 }
 async function simpanLaporan(){
   if(!wajibJobdesk(["kabar","sapa"],"menyimpan kabar terbaru")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Terbitkan")) return;
   if(!mulaiAksi("simpanLaporan")){ alert("Kabar sedang disimpan. Tunggu sampai selesai."); return; }
   try{
     const id=document.getElementById("lId").value;
@@ -479,7 +479,7 @@ async function simpanLaporan(){
 }
 async function hapusLaporan(id){
   if(!wajibJobdesk(["kabar","sapa"],"menghapus kabar terbaru")) return;
-  if (!confirm("Hapus kabar terbaru ini?")) return;
+  if (!await konfirmasiSapa("Hapus kabar terbaru ini?","Ya, Hapus")) return;
   if(!mulaiAksi("hapusLaporan-"+id)) return;
   try{
     const {data,error}=await sb.from("reports").delete().eq("id", id).select("id");

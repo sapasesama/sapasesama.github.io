@@ -38,6 +38,57 @@ function cocokKategori(c, aktif){
   return aktif==="Semua" || c.kategori===aktif || c.subkategori===aktif || indukCampaignAdmin(c)===aktif;
 }
 const rupiah = n => "Rp" + Number(n||0).toLocaleString("id-ID");
+
+/* Kotak konfirmasi buatan sendiri di tengah layar (pengganti confirm() bawaan
+   browser, keputusan SAPA 2 Januari 2027). Dialog bawaan dibatalkan otomatis
+   di sebagian browser sehingga tombol OK tidak pernah tampil; kotak ini selalu
+   tampil di tengah layar, latar digelapkan, tombol besar mudah diklik di HP.
+   Mengembalikan Promise<boolean>: true hanya bila tombol "Ya, ..." diklik;
+   Batal, klik latar, atau tombol Escape = false dan tidak ada yang berubah. */
+let konfirmasiSapaAktif=null;
+function konfirmasiSapa(pesan,labelYa){
+  return new Promise(selesai=>{
+    if(konfirmasiSapaAktif) konfirmasiSapaAktif(false);
+    const latar=document.createElement("div");
+    latar.id="konfirmasiSapaLatar";
+    latar.setAttribute("role","dialog");
+    latar.setAttribute("aria-modal","true");
+    latar.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(7,42,64,.55);display:flex;align-items:center;justify-content:center;padding:18px";
+    const kotak=document.createElement("div");
+    kotak.style.cssText="background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(7,42,64,.35);max-width:440px;width:100%;padding:24px 22px;text-align:left";
+    const teks=document.createElement("p");
+    teks.style.cssText="font-size:16px;line-height:1.55;color:#17303f;white-space:pre-line;margin:0 0 20px";
+    teks.textContent=String(pesan||"Apakah perubahan data ini sudah benar?");
+    const baris=document.createElement("div");
+    baris.style.cssText="display:flex;gap:10px;flex-wrap:wrap";
+    const btnYa=document.createElement("button");
+    btnYa.type="button"; btnYa.id="konfirmasiSapaYa";
+    btnYa.textContent=labelYa||"Ya, Lanjutkan";
+    btnYa.style.cssText="flex:1 1 160px;min-height:54px;background:#0aa6bd;color:#fff;border:none;border-radius:11px;font-weight:700;font-size:16px;cursor:pointer;padding:13px 18px";
+    const btnBatal=document.createElement("button");
+    btnBatal.type="button"; btnBatal.id="konfirmasiSapaBatal";
+    btnBatal.textContent="Batal";
+    btnBatal.style.cssText="flex:1 1 120px;min-height:54px;background:#7b8b96;color:#fff;border:none;border-radius:11px;font-weight:700;font-size:16px;cursor:pointer;padding:13px 18px";
+    baris.appendChild(btnYa); baris.appendChild(btnBatal);
+    kotak.appendChild(teks); kotak.appendChild(baris);
+    latar.appendChild(kotak);
+    document.body.appendChild(latar);
+    const tutup=hasil=>{
+      document.removeEventListener("keydown",tombolEsc,true);
+      latar.remove();
+      if(konfirmasiSapaAktif===tutup) konfirmasiSapaAktif=null;
+      selesai(hasil);
+    };
+    const tombolEsc=e=>{ if(e.key==="Escape"){ e.preventDefault(); tutup(false); } };
+    konfirmasiSapaAktif=tutup;
+    btnYa.addEventListener("click",()=>tutup(true));
+    btnBatal.addEventListener("click",()=>tutup(false));
+    latar.addEventListener("click",e=>{ if(e.target===latar) tutup(false); });
+    document.addEventListener("keydown",tombolEsc,true);
+    btnBatal.focus();
+  });
+}
+
 let daftarCampaign = [];
 
 /* Escape semua data dari basis data/pengguna sebelum masuk innerHTML/atribut.
@@ -508,7 +559,7 @@ async function simpanPeran(){
   /* Cegah eskalasi: memberi Pusat wajib dari admin yang sudah Pusat. */
   if(daftar.includes("pusat")&&!punyaPusat()) return pesan("peranPesan","Tidak bisa memberi jobdesk Pusat (kontrol penuh). Hanya admin Pusat yang dapat mengangkat admin Pusat baru.",false);
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return pesan("peranPesan","Format email admin belum benar.",false);
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   const peran=daftar.includes("pusat")?"pusat":daftar[0]; const jabatan=document.getElementById("peranJabatan").value;
   const idPekerja=document.getElementById("peranIdPekerja").value.trim().toUpperCase();
   const sandi=document.getElementById("peranSandi").value;
@@ -553,7 +604,7 @@ async function hapusPeran(email){
     if(saya!==0){ pesan("peranPesan","Ketua ke bawah tidak bisa menghapus Founder.",false); return; }
     if((semua||[]).length<3){ pesan("peranPesan","Founder baru bisa diturunkan/dihapus Founder lain bila jumlah Founder minimal 3.",false); return; }
   } else if(lama && lama.tingkat<=saya){ pesan("peranPesan","Tidak bisa menghapus admin setingkat atau lebih tinggi dari jabatanmu.",false); return; }
-  if(!confirm("Hapus hak admin "+email+"? Akunnya tetap ada sebagai pengguna biasa.")) return;
+  if(!await konfirmasiSapa("Hapus hak admin "+email+"? Akunnya tetap ada sebagai pengguna biasa.","Ya, Hapus")) return;
   const {error}=await sb.from("admin_peran").delete().eq("email",email);
   pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Hak admin "+email+" dihapus."),!error);
   muatPeran();
@@ -1581,10 +1632,10 @@ function hitungTotalRincianAdmin(){
   if(target&&hitung.dasar>0) target.value=total;
   return hitung;
 }
-function hapusSubRincianAdmin(i,j){
+async function hapusSubRincianAdmin(i,j){
   const sub=rincianAdmin[i]&&rincianAdmin[i][2][j]; if(!sub) return;
   const nama=(sub[0]||"").trim();
-  if(!confirm("Hapus rincian"+(nama?" \""+nama+"\"":" ini")+"?")) return;
+  if(!await konfirmasiSapa("Hapus rincian"+(nama?" \""+nama+"\"":" ini")+"?","Ya, Hapus")) return;
   rincianAdmin[i][2].splice(j,1); gambarEditorRincian();
 }
 function tambahPosRincian(){
@@ -1715,13 +1766,13 @@ async function simpanDraftAdmin(){
 /* Draft yang dulu hanya disimpan kini dibaca kembali ke formulir.
    Hanya mengisi formulir kosong (tidak menimpa campaign yang sedang diubah);
    paksa=true dari tombol Buka Draft Tersimpan. */
-function muatDraftAdmin(paksa){
+async function muatDraftAdmin(paksa){
   let isi=null;
   try{ isi=JSON.parse(localStorage.getItem(KUNCI_DRAFT_ADMIN)||"null"); }catch(e){ isi=null; }
   if(!isi||typeof isi!=="object"){ if(paksa) alert("Belum ada draft campaign tersimpan di browser ini."); return false; }
   const idEl=document.getElementById("cId"), judulEl=document.getElementById("cJudul");
   if(!paksa&&((idEl&&idEl.value)||(judulEl&&judulEl.value.trim()))) return false;
-  if(paksa&&idEl&&idEl.value&&!confirm("Formulir sedang mengubah campaign lain. Ganti isinya dengan draft tersimpan?")) return false;
+  if(paksa&&idEl&&idEl.value&&!await konfirmasiSapa("Formulir sedang mengubah campaign lain. Ganti isinya dengan draft tersimpan?","Ya, Buka Draft")) return false;
   if(idEl) idEl.value="";
   KOLOM_DRAFT_ADMIN.forEach(id=>{ const el=document.getElementById(id); if(el&&isi[id]!==undefined) el.value=isi[id]; });
   const katDraft=document.getElementById("cKategori"), subDraft=document.getElementById("cSubkategori");
@@ -1775,7 +1826,7 @@ async function simpanCampaign(){
      menjadi +90 hari: berhenti di sini dengan keterangan di bawah tombol. */
   if(!(programSapaSesamaAdmin()&&document.getElementById("cTidakTerbatas").checked)&&!document.getElementById("cBerakhir").value)
     return pesan("pesanSimpanCampaign",programSapaSesamaAdmin()?"Campaign belum diterbitkan: tanggal berakhir masih kosong. Centang “Tidak terbatas” untuk program SAPA Sesama tanpa batas waktu, atau isi tanggal berakhirnya, lalu klik Terbitkan lagi.":"Campaign belum diterbitkan: tanggal berakhir masih kosong. Isi tanggal berakhirnya (penggalang publik maksimal 1 tahun), lalu klik Terbitkan lagi. Pilihan “Tidak terbatas” hanya untuk program SAPA Sesama.",false);
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Terbitkan")) return;
   if(!mulaiAksi("simpanCampaign")){ alert("Campaign sedang disimpan. Tunggu sampai selesai."); return; }
   try{
     const id = document.getElementById("cId").value;
@@ -2125,12 +2176,12 @@ async function putuskanKanalAdmin(id,status){
     if(errBaris||!baris){ alert("Permintaan tidak ditemukan. Muat ulang Kanal Admin."); return; }
     if(baris.status!=="menunggu"){ alert("Permintaan ini sudah diputuskan ("+baris.status+"). Muat ulang Kanal Admin."); await muatKanalAdmin(); return; }
     if(status==="disetujui"&&baris.campaign_id&&/hapus/i.test(baris.jenis||"")){
-      if(!confirm("Setujui dan hapus campaign ini secara permanen sekarang? Tindakan ini tidak bisa dibatalkan.")) return;
+      if(!await konfirmasiSapa("Setujui dan hapus campaign ini secara permanen sekarang? Tindakan ini tidak bisa dibatalkan.","Ya, Setujui")) return;
       const {error:errPengajuan}=await sb.from("pengajuan").delete().eq("campaign_id",baris.campaign_id);
       if(errPengajuan){ alert("Penghapusan pengajuan terkait gagal, campaign belum dihapus. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
       const {error:errHapus}=await sb.from("campaigns").delete().eq("id",baris.campaign_id);
       if(errHapus){ alert("Penghapusan campaign gagal. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
-    } else if(!confirm((status==="disetujui"?"Setujui":"Tolak")+" permintaan ini?\n\n"+(baris.jenis||"")+"\n"+String(baris.isi||"").slice(0,300))) return;
+    } else if(!await konfirmasiSapa((status==="disetujui"?"Setujui":"Tolak")+" permintaan ini?\n\n"+(baris.jenis||"")+"\n"+String(baris.isi||"").slice(0,300),(status==="disetujui"?"Ya, Setujui":"Ya, Tolak"))) return;
     const {data:terubah,error}=await sb.from("kanal_admin").update({status:status,dibaca:true}).eq("id",id).eq("status","menunggu").select("id");
     if(error){ alert("Gagal menyimpan keputusan. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
     if(!terubah||!terubah.length){ alert("Permintaan ini baru saja diputuskan admin lain. Muat ulang Kanal Admin."); await muatKanalAdmin(); return; }
@@ -2166,11 +2217,11 @@ async function hapusCampaign(id){
   const nama=c.judul||"campaign ini";
   const link="sapasesama.github.io/"+(c.slug||c.id);
   if((window.tingkatAdmin??4)>2){
-    if(!confirm("Minta penghapusan permanen campaign \""+nama+"\" ke Kanal Admin?\n\nLink: "+link+"\nCampaign belum terhapus sekarang. Penghapusan baru berjalan bila disetujui Founder sampai Pengawas di Kanal Admin.\n\nKlik OK untuk mengirim permintaan, Batal untuk membatalkan.")) return;
+    if(!await konfirmasiSapa("Minta penghapusan permanen campaign \""+nama+"\" ke Kanal Admin?\n\nLink: "+link+"\nCampaign belum terhapus sekarang. Penghapusan baru berjalan bila disetujui Founder sampai Pengawas di Kanal Admin.\n\nKlik Ya, Kirim Permintaan untuk mengirim, Batal untuk membatalkan.","Ya, Kirim Permintaan")) return;
     await mintaHapusPermanen("Hapus campaign","Campaign #"+id+" — "+nama+" (link #"+(c.slug||c.id)+")",id);
     return;
   }
-  if(!confirm("Hapus campaign \""+nama+"\" secara permanen?\n\nLink: "+link+"\nCampaign akan hilang dari website dan dari daftar ini. Tindakan ini tidak bisa dibatalkan.\n\nKlik OK untuk menghapus, Batal untuk membatalkan.")) return;
+  if(!await konfirmasiSapa("Hapus campaign \""+nama+"\" secara permanen?\n\nLink: "+link+"\nCampaign akan hilang dari website dan dari daftar ini. Tindakan ini tidak bisa dibatalkan.\n\nKlik Ya, Hapus untuk menghapus, Batal untuk membatalkan.","Ya, Hapus")) return;
   if(!mulaiAksi("hapus-campaign-"+id)) return;
   try{
     const { data, error } = await sb.from("campaigns").delete().eq("id", id).select("id");
@@ -2184,8 +2235,8 @@ async function hapusCampaign(id){
     pesan("panelPesan",berhasil); alert(berhasil);
   } finally{ selesaiAksi("hapus-campaign-"+id); }
 }
-function resetFormCampaign(tanpaTanya){
-  if(!tanpaTanya && document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
+async function resetFormCampaign(tanpaTanya){
+  if(!tanpaTanya && document.getElementById("cJudul").value.trim() && !await konfirmasiSapa("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.","Ya, Bersihkan")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
   ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cKkPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cSubkategori","cAjakan","cUsia","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML=""; document.getElementById("cCerita").innerHTML="";
@@ -2237,7 +2288,7 @@ function batalEditBanner(){
 }
 async function ubahAktifBanner(id,aktif){
   if(!wajibJobdesk(["tampilan"],aktif?"mengaktifkan banner":"menonaktifkan banner")) return;
-  if(!confirm(aktif?"Aktifkan banner ini di beranda?":"Nonaktifkan banner ini? Banner tidak tampil di beranda, tetapi datanya tetap tersimpan.")) return;
+  if(!await konfirmasiSapa(aktif?"Aktifkan banner ini di beranda?":"Nonaktifkan banner ini? Banner tidak tampil di beranda, tetapi datanya tetap tersimpan.",(aktif?"Ya, Aktifkan":"Ya, Nonaktifkan"))) return;
   if(!mulaiAksi("banner-aktif-"+id)) return;
   try{
     const {data,error}=await sb.from("banners").update({aktif:!!aktif}).eq("id",id).select("id");
@@ -2257,7 +2308,7 @@ function pilihBannerCampaign(){
 async function simpanBanner(){
   if(!wajibJobdesk(["tampilan"],"menyimpan banner")) return;
   const id=document.getElementById("bId")?document.getElementById("bId").value:"";
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   if(!mulaiAksi("simpanBanner")){ alert("Banner sedang disimpan. Tunggu sampai selesai."); return; }
   try{
     const foto = await fotoDariForm("bFotoFile","bFotoUrl");
@@ -2284,7 +2335,7 @@ async function simpanBanner(){
 }
 async function hapusBanner(id){
   if(!wajibJobdesk(["tampilan"],"menghapus banner")) return;
-  if (!confirm("Hapus banner ini permanen? Bila hanya ingin menyembunyikan sementara, pakai tombol Nonaktifkan.")) return;
+  if (!await konfirmasiSapa("Hapus banner ini permanen? Bila hanya ingin menyembunyikan sementara, pakai tombol Nonaktifkan.","Ya, Hapus")) return;
   if(!mulaiAksi("banner-hapus-"+id)) return;
   try{
     const {data,error}=await sb.from("banners").delete().eq("id",id).select("id");
@@ -2316,7 +2367,7 @@ async function tawarkanNotifikasiPenggalang({email,whatsapp,nama,judul,pesan,cam
   const {data:catatan,error:errCatatan}=await sb.from("notifikasi_penggalang").insert({email:email||null,whatsapp:whatsapp||null,kanal:kanal,tujuan:tujuan,judul:judul,pesan:isi,status:"siap_dikirim",campaign_id:campaignId||null,slug:slug||null}).select("id").single();
   if(errCatatan) console.warn("Notifikasi penggalang gagal dicatat:",errCatatan.message);
   else if(catatan) catatanId=catatan.id;
-  const mau=confirm("Kirim pemberitahuan ini ke penggalang dana sekarang lewat "+(wa?"WhatsApp":"email")+"?\n\n"+isi);
+  const mau=await konfirmasiSapa("Kirim pemberitahuan ini ke penggalang dana sekarang lewat "+(wa?"WhatsApp":"email")+"?\n\n"+isi,"Ya, Kirim");
   if(!mau) return;
   if(wa) window.open("https://wa.me/"+wa+"?text="+encodeURIComponent(isi),"_blank");
   else window.open("mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(judul)+"&body="+encodeURIComponent(isi),"_blank");
@@ -2431,7 +2482,7 @@ async function reviewPengajuan(id,tingkat){
     const {data:p,error:errP}=await satuRpcAdmin("pengajuan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pengajuan").select("*").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
     if(errP||!p){ alert("Pengajuan tidak ditemukan. Muat ulang Review Pengajuan."); return; }
     if(p.status!=="menunggu"){ alert("Pengajuan ini sudah diproses ("+p.status+"). Muat ulang Review Pengajuan."); await muatPengajuan(); return; }
-    if(!confirm("Review selesai sebagai "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi")+"?\n\n"+(p.judul||""))) return;
+    if(!await konfirmasiSapa("Review selesai sebagai "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi")+"?\n\n"+(p.judul||""),"Ya, Selesaikan Review")) return;
     /* Klaim dulu secara atomik (menunggu -> disetujui) agar klik dobel /
        dua admin tidak menerbitkan campaign dua kali. Gagal di tengah:
        status dikembalikan ke menunggu. */
@@ -2462,7 +2513,7 @@ async function tolakPengajuan(id){
   const alasan=prompt("Alasan menarik campaign ini (dikirimkan ke penggalang dana):","");
   if(alasan===null) return;
   if(!alasan.trim()){ alert("Alasan wajib ditulis agar penggalang dana tahu sebabnya."); return; }
-  if(!confirm("Tarik campaign ini dari website?")) return;
+  if(!await konfirmasiSapa("Tarik campaign ini dari website?","Ya, Tarik")) return;
   const {data:p,error:errP}=await satuRpcAdmin("pengajuan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pengajuan").select("campaign_id,judul,email,whatsapp,nama_pengaju").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
   if(errP||!p){ alert("Pengajuan tidak ditemukan. Muat ulang Review Pengajuan."); return; }
   if(p.campaign_id){
@@ -2524,7 +2575,7 @@ async function tolakHapusPengajuan(id){
     await muatPengajuan(); await muatCampaign();
     return;
   }
-  if(!confirm("Tolak dan hapus pengajuan ini? Campaign ditarik dari website dan pengajuannya dihapus. Tindakan ini tidak bisa dibatalkan.")) return;
+  if(!await konfirmasiSapa("Tolak dan hapus pengajuan ini? Campaign ditarik dari website dan pengajuannya dihapus. Tindakan ini tidak bisa dibatalkan.","Ya, Tolak dan Hapus")) return;
   if(p.campaign_id){
     const {error:errArsip}=await sb.from("campaigns").update({status:"arsip"}).eq("id",p.campaign_id);
     if(errArsip){ alert("Campaign gagal ditarik dari website. Pengajuan belum dihapus, coba lagi."); return; }
@@ -2663,7 +2714,7 @@ async function catatPencairanManual(){
   const platform=c.kunci_platform!=null?c.kunci_platform:Math.round(bersih*0.05);
   const sisa=bersih-yayasan-platform-(c.dicairkan||0);
   if(nominal+adminTransfer>sisa){ alert("Nominal + admin transfer melebihi sisa dana bersih ("+rupiah(sisa)+")."); return; }
-  if(!confirm("Catat pencairan ini sebagai SUDAH dicairkan?\n\nCampaign: "+c.judul+"\nNominal: "+rupiah(nominal)+(adminTransfer?"\nAdmin bank transfer: "+rupiah(adminTransfer):"")+"\nKeperluan: "+keperluan+"\n\nRealisasinya langsung terbit di halaman campaign.")) return;
+  if(!await konfirmasiSapa("Catat pencairan ini sebagai SUDAH dicairkan?\n\nCampaign: "+c.judul+"\nNominal: "+rupiah(nominal)+(adminTransfer?"\nAdmin bank transfer: "+rupiah(adminTransfer):"")+"\nKeperluan: "+keperluan+"\n\nRealisasinya langsung terbit di halaman campaign.","Ya, Catat Pencairan")) return;
   if(!mulaiAksi("catatPencairanManual")){ alert("Pencairan sedang dicatat. Tunggu sampai selesai."); return; }
   try{
     const rRpc=await sb.rpc("catat_pencairan_manual",{p_campaign_id:campaignId,p_nominal:nominal,p_keperluan:keperluan,p_pos:pos,p_rincian_pos:rincianPos,p_tanggal_cair:tanggalCair,p_admin_bank_transfer:adminTransfer});
@@ -2734,7 +2785,7 @@ async function muatKwitansi(){
 }
 async function setujuiKwitansi(id){
   if(!wajibJobdesk(["keuangan"],"menyetujui kwitansi")) return;
-  if(!confirm("Setujui laporan kwitansi ini? Pastikan penggalang dana sudah memperbarui Kabar Terbaru galang dananya.")) return;
+  if(!await konfirmasiSapa("Setujui laporan kwitansi ini? Pastikan penggalang dana sudah memperbarui Kabar Terbaru galang dananya.","Ya, Setujui")) return;
   if(!mulaiAksi("kwitansi-"+id)){ alert("Kwitansi ini sedang diproses. Tunggu sampai selesai."); return; }
   try{
     const {data:k,error:errK}=await satuRpcAdmin("kwitansi_admin_satu",{p_id:id},async()=>{ const r=await sb.from("kwitansi_pencairan").select("campaign_id,email,pos,status").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
@@ -2852,7 +2903,7 @@ function hitungTotalEditCair(id){
 }
 async function simpanEditPencairan(id){
   if(!wajibJobdesk(["keuangan"],"mengubah pengajuan pencairan")) return;
-  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  if(!await konfirmasiSapa("Apakah perubahan data ini sudah benar?","Ya, Simpan")) return;
   if(!mulaiAksi("editCair-"+id)){ alert("Perubahan pencairan sedang disimpan. Tunggu sampai selesai."); return; }
   try{ await simpanEditPencairanDalam(id); }
   finally{ selesaiAksi("editCair-"+id); }
@@ -2917,7 +2968,7 @@ async function setujuiPencairan(id){
     const sisa=bersih-yayasan-platform-(c.dicairkan||0);
     const totalCair=(p.nominal||0)+(p.admin_bank_transfer||0);
     if(totalCair>sisa){ alert("Nominal + admin transfer melebihi sisa dana bersih ("+rupiah(sisa)+"). Pencairan tidak bisa disetujui."); return; }
-    if(!confirm("Setujui dan cairkan pengajuan ini?\n\nCampaign: "+c.judul+"\nNominal: "+rupiah(p.nominal)+(p.admin_bank_transfer?"\nAdmin bank transfer: "+rupiah(p.admin_bank_transfer):"")+"\nKeperluan: "+(p.keperluan||"-")+"\nSisa dana bersih sesudah cair: "+rupiah(sisa-totalCair)+"\n\nDana langsung tercatat dicairkan dan laporan penyaluran terbit di halaman campaign.")) return;
+    if(!await konfirmasiSapa("Setujui dan cairkan pengajuan ini?\n\nCampaign: "+c.judul+"\nNominal: "+rupiah(p.nominal)+(p.admin_bank_transfer?"\nAdmin bank transfer: "+rupiah(p.admin_bank_transfer):"")+"\nKeperluan: "+(p.keperluan||"-")+"\nSisa dana bersih sesudah cair: "+rupiah(sisa-totalCair)+"\n\nDana langsung tercatat dicairkan dan laporan penyaluran terbit di halaman campaign.","Ya, Setujui dan Cairkan")) return;
     const tanggalCair=p.tanggal_cair||new Date().toISOString().slice(0,10);
     /* 1) RPC atomik bila tersedia di Supabase: satu transaksi mengubah
        status pencairan + total dicairkan campaign. Fungsi belum ada
@@ -2979,7 +3030,7 @@ async function tolakPencairan(id){
     const {data:p,error:errP}=await satuRpcAdmin("pencairan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pencairan").select("campaign_id,email,nominal,status").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
     if(errP||!p){ alert("Pengajuan pencairan tidak ditemukan. Muat ulang daftar pencairan."); return; }
     if(p.status!=="menunggu"){ alert("Pengajuan ini sudah diproses ("+p.status+"). Muat ulang daftar pencairan."); await muatPencairan(); return; }
-    if(!confirm("Tolak pengajuan pencairan sebesar "+rupiah(p.nominal)+" ini?")) return;
+    if(!await konfirmasiSapa("Tolak pengajuan pencairan sebesar "+rupiah(p.nominal)+" ini?","Ya, Tolak")) return;
     const rRpc=await sb.rpc("tolak_pencairan",{p_id:id,p_catatan_admin:alasan.trim()});
     if(rRpc.error && !rpcAdminBelumTerpasang(rRpc.error,"tolak_pencairan")){
       alert("Gagal menolak pencairan di server. Status belum berubah; periksa kembali lalu coba lagi."); return;
