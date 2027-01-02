@@ -575,16 +575,15 @@ const PROGRAM_SAPA={
 },
 "layanan-ambulans-sapa":{
   judul:"Layanan Ambulans SAPA",
-  sub:"Siaga 24 Jam untuk Sesama",
-  logo:"/assets/logo-ambulans-tamu.svg",logoAlt:"Logo Tasikmalaya Ambulance Medical Utama",
+  sub:"Terhubung ke Ambulans Terdekat di Kota/Kabupaten Anda",
+  logo:"",logoAlt:"",
   foto:[11,12,13,14],
-  isi:`<p>Dalam keadaan darurat, kecepatan sampai ke rumah sakit bisa menentukan segalanya. <b>Layanan Ambulans SAPA</b> bersama Tasikmalaya Ambulance Medical Utama siaga 24 jam untuk mengantar pasien dari rumah atau kampung menuju fasilitas kesehatan dan rumah sakit rujukan.</p>
-  <p>Layanan ini <b>gratis bagi yang tidak mampu</b>. Bagi yang mampu, kontribusi sukarela sangat membantu agar bahan bakar, perawatan, dan kesiagaan ambulans tetap berjalan untuk warga berikutnya yang membutuhkan.</p>`,
-  bantuan:["Antar jemput pasien darurat menuju fasilitas kesehatan","Pengantaran pasien rujukan antar rumah sakit","Pendampingan relawan selama perjalanan","Prioritas bagi warga dhuafa dan pelosok yang tidak mampu"],
-  penutup:`<p>Butuh ambulans sekarang? Hubungi Admin SAPA melalui WhatsApp. Ingin ikut menjaga layanan ini tetap siaga? Titipkan donasi melalui galang dana terkait di bawah ini.</p>`,
+  isi:`<p>SAPA Sesama membantu menghubungkan kebutuhan ambulans dengan ambulans terdekat di kota/kabupaten masing-masing, baik layanan gratis maupun berbayar, sesuai ketersediaan dan kesepakatan dengan penyedia di wilayah tersebut.</p>`,
+  bantuan:["Pengantaran pasien menuju fasilitas kesehatan","Pengantaran pasien rujukan antar fasilitas kesehatan","Pengantaran jenazah sesuai ketentuan penyedia","Dihubungkan ke ambulans terdekat di kota/kabupaten Anda"],
+  penutup:`<p>Data jaringan ambulans per wilayah sedang kami data ulang. Sampaikan kota/kabupaten dan kebutuhan Anda kepada Admin SAPA, kami bantu carikan yang terdekat.</p>`,
   donasiSlug:"ambulans",donasiLabel:"Donasi Sekarang",
-  waTeks:"Halo Admin SAPA, saya membutuhkan Layanan Ambulans SAPA.",
-  waLabel:"Panggil Ambulans via WhatsApp",
+  waTeks:"Halo Admin SAPA, saya membutuhkan layanan ambulans. Kota/kabupaten: ... Kebutuhan: ...",
+  waLabel:"Pesan Ambulans via WhatsApp",
   terkait:[["ambulans","Ambulans Siaga untuk Sesama"],["perawatan-ambulans","Perawatan Ambulans"],["antar-jemput-pasien","Antar Jemput Pasien"]]
 },
 "santunan-sapa":{
@@ -604,7 +603,7 @@ const PROGRAM_SAPA={
 const PROGRAM_RINGKAS_BAWAAN={
 "gerbang-pelosok":"Gerakan Bantu Warga Pelosok: mengiringi warga dhuafa melanjutkan perjalanan pengobatannya, dari kampung hingga rumah sakit rujukan.",
 "rumah-singgah-sapa":"Tempat berteduh sementara bagi pasien dan keluarga yang berobat jauh dari rumah. Berteduh, Berjuang, Sehat Bersama.",
-"layanan-ambulans-sapa":"Layanan ambulans 24 jam. Gratis bagi yang tidak mampu, kontribusi sukarela bagi yang mampu agar layanan tetap berjalan.",
+"layanan-ambulans-sapa":"SAPA menghubungkan kebutuhan ambulans dengan ambulans terdekat di kota/kabupaten Anda, gratis maupun berbayar sesuai ketersediaan wilayah.",
 "santunan-sapa":"Santunan untuk anak yatim, lansia, dan keluarga rentan, disalurkan langsung oleh relawan dan dilaporkan terbuka."};
 function fotoProgram(p){
   return (Array.isArray(p.foto)?p.foto:[]).map(f=>typeof f==="number"?FOTO_PROGRAM(f):urlAman(f)).filter(Boolean);
@@ -671,7 +670,71 @@ function bukaCampaignSlug(slug){
   history.pushState(null,"","/"+slug);
   selesaikanRuteAwal(true);
 }
+
+function pesanAmbulansWA(){
+  const v=id=>(document.getElementById(id)?.value||"").trim();
+  const teks=["Halo Admin SAPA, saya membutuhkan layanan ambulans.",
+    "Kota/kabupaten: "+(v("ambWilayah")||"..."),
+    "Kebutuhan: "+(v("ambKebutuhan")||"..."),
+    "Pilihan layanan: "+(v("ambPilihan")||"Gratis atau berbayar, mohon info yang tersedia"),
+    "Tujuan: "+(v("ambTujuan")||"..."),
+    v("ambCatatan")?"Catatan: "+v("ambCatatan"):""].filter(Boolean).join("\n");
+  window.open("https://wa.me/6281214444922?text="+encodeURIComponent(teks),"_blank","noopener");
+}
+function bukaAmbulans(lewatKembali){
+  programAktif="layanan-ambulans-sapa";
+  const wadah=document.getElementById("programIsi");
+  if(!wadah) return;
+  const foto=fotoProgram(PROGRAM_SAPA["layanan-ambulans-sapa"])[0]||"";
+  wadah.innerHTML=`
+    <div class="amb-hero">
+      <span class="amb-chip">LAYANAN AMBULANS SAPA</span>
+      <h2>Butuh Ambulans? Kami Bantu Hubungkan ke yang Terdekat</h2>
+      <p>SAPA Sesama menghubungkan kebutuhan ambulans Anda dengan ambulans terdekat di kota/kabupaten masing-masing. Ada layanan <b>gratis</b> dan ada yang <b>berbayar</b>; pilihan, biaya, dan ketersediaannya kami sampaikan terbuka sebelum Anda memutuskan, sesuai data penyedia di wilayah tersebut.</p>
+      <div class="amb-aksi">
+        <a class="amb-wa" href="#" onclick="pesanAmbulansWA();return false;">Pesan via WhatsApp Admin SAPA</a>
+        <a class="amb-darurat" href="tel:112">Darurat: Hubungi 112</a>
+      </div>
+      <p style="margin-top:14px;font-size:14px">Keadaan darurat yang mengancam nyawa: hubungi <b>112</b> atau PSC setempat lebih dulu, jangan menunggu balasan WhatsApp.</p>
+    </div>
+    ${foto?`<div class="relawan-banner" style="margin-top:16px"><img class="relawan-slide aktif" loading="lazy" decoding="async" src="${escHTML(foto)}" alt="Dokumentasi layanan ambulans SAPA"></div>`:""}
+    <div class="kotak-putih" style="margin-top:22px;line-height:1.7;color:#3c4f5e">
+      <h3 style="color:var(--biru-gelap)">Pilih Wilayah dan Kebutuhan Anda</h3>
+      <p>Isi kota/kabupaten tempat pasien berada, lalu tekan tombol WhatsApp. Pesan Anda terisi otomatis dan Admin SAPA membantu mencarikan ambulans terdekat. Data jaringan per wilayah sedang kami data ulang, jadi nama penyedia dan tarif belum kami tampilkan di halaman ini agar tidak menyesatkan.</p>
+      <div class="amb-form">
+        <div><label for="ambWilayah">Kota/Kabupaten pasien</label><input id="ambWilayah" placeholder="mis. Kab. Tasikmalaya"></div>
+        <div><label for="ambKebutuhan">Kebutuhan</label><select id="ambKebutuhan"><option>Antar pasien ke fasilitas kesehatan</option><option>Rujukan antar fasilitas kesehatan</option><option>Antar jenazah</option><option>Kebutuhan lain</option></select></div>
+        <div><label for="ambPilihan">Pilihan layanan</label><select id="ambPilihan"><option>Gratis atau berbayar, mohon info yang tersedia</option><option>Utamakan yang gratis</option><option>Berbayar tidak apa-apa, yang tercepat</option></select></div>
+        <div><label for="ambTujuan">Tujuan</label><input id="ambTujuan" placeholder="Nama rumah sakit / alamat tujuan"></div>
+        <div class="penuh"><label for="ambCatatan">Catatan</label><textarea id="ambCatatan" rows="2" placeholder="Kondisi pasien, waktu dibutuhkan, dan keterangan lain"></textarea></div>
+      </div>
+      <div class="amb-aksi"><a class="amb-wa" href="#" onclick="pesanAmbulansWA();return false;">Kirim ke WhatsApp Admin SAPA</a></div>
+      <p style="margin-top:10px;font-size:14px">Admin SAPA: <a href="https://wa.me/6281214444922" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700">+62 812-1444-4922</a></p>
+      <h3 style="color:var(--biru-gelap);margin-top:26px">Jaringan Wilayah</h3>
+      <div class="amb-grid">
+        <div class="amb-kartu"><h3>Ambulans Gratis</h3><p>Untuk warga yang tidak mampu, sesuai syarat dan ketersediaan penyedia di wilayahnya.</p><span class="amb-status">Jaringan wilayah sedang didata</span></div>
+        <div class="amb-kartu"><h3>Ambulans Berbayar</h3><p>Biaya disampaikan terbuka oleh penyedia sebelum berangkat, tanpa biaya tersembunyi dari SAPA.</p><span class="amb-status">Jaringan wilayah sedang didata</span></div>
+        <div class="amb-kartu"><h3>Antar Kota/Kabupaten</h3><p>Rujukan dan pengantaran jarak jauh dihubungkan ke penyedia terdekat dari titik jemput.</p><span class="amb-status">Jaringan wilayah sedang didata</span></div>
+      </div>
+      <h3 style="color:var(--biru-gelap);margin-top:26px">Cara Memesan</h3>
+      <ol style="padding-left:20px;margin:0">
+        <li>Isi kota/kabupaten dan kebutuhan Anda di atas.</li>
+        <li>Kirim ke WhatsApp Admin SAPA, pesan terisi otomatis.</li>
+        <li>Admin mencarikan ambulans terdekat dan menyampaikan pilihan gratis atau berbayar beserta biayanya.</li>
+        <li>Anda memutuskan, lalu dihubungkan langsung dengan penyedianya.</li>
+      </ol>
+      <div class="program-aksi">
+        <button type="button" class="tombol tombol-merah" style="padding:13px 28px;border-radius:99px" onclick="bukaCampaignSlug('ambulans')">Donasi untuk Ambulans</button>
+        <a class="tombol" style="padding:13px 28px;border-radius:99px;background:linear-gradient(135deg,#0aa6bd,#1faa6b);color:#fff;font-weight:700" href="#" onclick="pesanAmbulansWA();return false;">Pesan Ambulans via WhatsApp</a>
+      </div>
+    </div>`;
+  tampilHalaman("program",lewatKembali);
+  document.title="Layanan Ambulans SAPA | SAPA Sesama";
+  if(timerProgram) clearInterval(timerProgram);
+}
+
 function bukaProgram(slug,lewatKembali){
+  if(slug==="layanan-ambulans-sapa"){ bukaAmbulans(lewatKembali); return; }
   const p=PROGRAM_SAPA[slug];
   if(!p){ tampilHalaman("tentang",lewatKembali); return; }
   programAktif=slug;
